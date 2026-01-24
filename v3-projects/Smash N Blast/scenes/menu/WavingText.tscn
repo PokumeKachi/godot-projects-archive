@@ -1,0 +1,26 @@
+[gd_scene load_steps=5 format=2]
+
+[ext_resource path="res://fonts/GladlyAccept.ttf" type="DynamicFontData" id=1]
+[ext_resource path="res://scripts/WavingText.gd" type="Script" id=2]
+
+[sub_resource type="DynamicFont" id=5]
+outline_size = 1
+outline_color = Color( 1, 0.470588, 0, 1 )
+use_filter = true
+font_data = ExtResource( 1 )
+
+[sub_resource type="Theme" id=6]
+default_font = SubResource( 5 )
+
+[node name="WavingText" type="Label"]
+margin_left = -183.0
+margin_top = -37.0
+margin_right = -7.0
+margin_bottom = -23.0
+theme = SubResource( 6 )
+text = "press wasd to move around
+
+
+
+left click to dash (you can hold it)"
+script = ExtResource( 2 )

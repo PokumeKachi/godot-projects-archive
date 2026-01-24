@@ -1,0 +1,86 @@
+[gd_scene load_steps=5 format=2]
+
+[ext_resource path="res://sprites/powerup.png" type="Texture" id=1]
+[ext_resource path="res://sounds/HPRegenPowerup.wav" type="AudioStream" id=2]
+
+[sub_resource type="GDScript" id=2]
+resource_name = "Heal"
+script/source = "extends Area2D
+
+onready var tween = $Tween
+
+onready var sprite = $Sprite
+
+onready var SFX = $ObtainSFX
+
+export var HealAmount = 10
+
+func givePowerup(player):
+	player.health = clamp(player.health + HealAmount,0,player.maxHealth)
+
+func _on_powerup_area_entered(area:Area2D):
+	if area.name == \"hurtbox\" and area.get_parent().name == \"Player\":
+		var player = area.get_parent()
+		
+		if player.health == player.maxHealth:
+			return
+		
+		givePowerup(player)
+		
+		SFX.play()
+		
+		$CollisionShape2D.queue_free()
+		
+		var newTransform = sprite.transform
+		newTransform.origin += Vector2(0,-50)
+		
+		tween.interpolate_property(
+			sprite,
+			\"transform\",
+			sprite.transform,
+			newTransform,
+			1,
+			Tween.TRANS_SINE,
+			Tween.EASE_OUT
+		)
+		
+		tween.start()
+		
+		tween.interpolate_property(
+			sprite,
+			\"modulate\",
+			sprite.modulate,
+			Color(1,1,1,0),
+			1,
+			Tween.TRANS_SINE,
+			Tween.EASE_OUT
+		)
+		
+		tween.start()
+		
+		yield(get_tree().create_timer(1),\"timeout\")
+		
+		queue_free()
+"
+
+[sub_resource type="RectangleShape2D" id=1]
+extents = Vector2( 8, 8 )
+
+[node name="heal" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = SubResource( 2 )
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource( 1 )
+
+[node name="Sprite" type="Sprite" parent="."]
+scale = Vector2( 1.15, 1.15 )
+texture = ExtResource( 1 )
+
+[node name="Tween" type="Tween" parent="."]
+
+[node name="ObtainSFX" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource( 2 )
+
+[connection signal="area_entered" from="." to="." method="_on_powerup_area_entered"]

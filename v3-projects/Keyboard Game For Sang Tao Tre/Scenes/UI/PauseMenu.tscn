@@ -1,0 +1,231 @@
+[gd_scene load_steps=9 format=2]
+
+[ext_resource path="res://Fonts/OpenSans.ttf" type="DynamicFontData" id=1]
+[ext_resource path="res://Assets/Sounds/UIHover.wav" type="AudioStream" id=2]
+[ext_resource path="res://Assets/Sounds/UIClick.wav" type="AudioStream" id=3]
+
+[sub_resource type="GDScript" id=1]
+resource_name = "PauseMenuScript"
+script/source = "extends Control
+
+onready var _Tween = $Tween
+onready var _HoverTween = $HoverTween
+
+onready var Box = $VBoxContainer
+
+onready var DefaultBoxPosition:Vector2 = Box.rect_position
+
+var Opened = false
+
+var DefaultPosition = {}
+
+onready var Sounds = {
+	\"Hover\" : $HoverSFX,
+	\"Click\" : $ClickSFX
+}
+
+func GetCurrentCamera2D():
+	var viewport = get_viewport()
+	if not viewport:
+		return null
+	var camerasGroupName = \"__cameras_%d\" % viewport.get_viewport_rid().get_id()
+	var cameras = get_tree().get_nodes_in_group(camerasGroupName)
+	for camera in cameras:
+		if camera is Camera2D and camera.current:
+			return camera
+	
+	return null
+
+func OnHover(IsHoveringStart,_Button):
+	if not Opened:
+		return
+	
+	Sounds.Hover.play()
+	
+	_HoverTween.remove(_Button,\"rect_position\")
+	
+	var DefaultButtonPosition = DefaultPosition[_Button]
+	
+	if IsHoveringStart:
+		_HoverTween.interpolate_property(
+			_Button,\"rect_position\",
+			_Button.rect_position,Vector2(_Button.rect_position.x,DefaultButtonPosition.y - 10),
+			.1,
+			Tween.TRANS_SINE,Tween.EASE_IN_OUT
+		)
+		
+		_HoverTween.start()
+	else:
+		_HoverTween.interpolate_property(
+			_Button,\"rect_position\",
+			_Button.rect_position,Vector2(_Button.rect_position.x,DefaultButtonPosition.y),
+			.1,
+			Tween.TRANS_SINE,Tween.EASE_IN_OUT
+		)
+		
+		_HoverTween.start()
+
+func RestartFunc():
+	Sounds.Click.play()
+	get_tree().reload_current_scene()
+	get_tree().paused = false
+
+func MainMenuFunc():
+	Sounds.Click.play()
+	
+	get_tree().change_scene(\"res://Scenes/MainMenu.tscn\")
+	get_tree().paused = false
+
+func _exit_tree():
+	get_tree().paused = false
+
+func _ready():
+	for _Button in Box.get_children():
+		DefaultPosition[_Button] = _Button.rect_position
+		_Button.connect(\"mouse_entered\",self,\"OnHover\",[true,_Button])
+		_Button.connect(\"mouse_exited\",self,\"OnHover\",[false,_Button])
+		
+		_Button.connect(\"button_down\",self,_Button.name + \"Func\")
+
+func _process(delta):
+	set_global_position(GetCurrentCamera2D().global_position + Vector2(-512,-300))
+	set_rotation(GetCurrentCamera2D().rotation)
+	
+	if Input.is_action_just_pressed(\"esc\"):
+		if not Opened:
+			get_parent().move_child(self,get_parent().get_child_count())
+			get_tree().paused = true
+			
+			_Tween.remove(Box,\"rect_position\")
+			
+			_Tween.interpolate_property(
+				Box,\"rect_position\",
+				Box.rect_position,Vector2(10,DefaultBoxPosition.y),
+				.2,
+				Tween.TRANS_CUBIC,Tween.EASE_IN_OUT
+			)
+			
+			var Count = 0
+			
+			for _Button in Box.get_children():
+				_Tween.remove(_Button,\"rect_position\")
+			
+				_Tween.interpolate_property(
+					_Button,\"rect_position\",
+					_Button.rect_position,Vector2(20 * Count,_Button.rect_position.y),
+					.2,
+					Tween.TRANS_SINE,Tween.EASE_IN_OUT
+				)
+				
+				Count += 1
+			
+			_Tween.start()
+			
+			yield(get_tree().create_timer(.2),\"timeout\")
+			
+			Opened = true
+		else:
+			get_tree().paused = false
+			
+			_Tween.remove(Box,\"rect_position\")
+			
+			_Tween.interpolate_property(
+				Box,\"rect_position\",
+				Box.rect_position,DefaultBoxPosition,
+				.2,
+				Tween.TRANS_SINE,Tween.EASE_IN
+			)
+			
+			for _Button in Box.get_children():
+				_Tween.remove(_Button,\"rect_position\")
+			
+				_Tween.interpolate_property(
+					_Button,\"rect_position\",
+					_Button.rect_position,Vector2(0,_Button.rect_position.y),
+					.2,
+					Tween.TRANS_SINE,Tween.EASE_IN
+				)
+			
+			_Tween.start()
+			
+			Opened = false
+
+func _input(event):
+	if event is InputEventMouseButton:
+		if event.button_index == BUTTON_LEFT and event.pressed:
+			var Position = event.position
+	
+	
+"
+
+[sub_resource type="DynamicFont" id=2]
+size = 64
+outline_size = 3
+outline_color = Color( 0.407843, 0, 1, 1 )
+use_filter = true
+extra_spacing_space = -5
+font_data = ExtResource( 1 )
+
+[sub_resource type="Theme" id=3]
+default_font = SubResource( 2 )
+
+[sub_resource type="StyleBoxFlat" id=5]
+bg_color = Color( 0, 0.184314, 0.329412, 1 )
+
+[sub_resource type="StyleBoxEmpty" id=6]
+
+[node name="PauseMenu" type="Control"]
+pause_mode = 2
+anchor_right = 1.0
+anchor_bottom = 1.0
+margin_left = -512.0
+margin_top = -300.0
+margin_right = -512.0
+margin_bottom = -300.0
+mouse_filter = 2
+script = SubResource( 1 )
+
+[node name="Tween" type="Tween" parent="."]
+
+[node name="HoverTween" type="Tween" parent="."]
+
+[node name="HoverSFX" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 2 )
+
+[node name="ClickSFX" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 3 )
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+margin_left = -420.0
+margin_top = 102.0
+margin_right = -37.0
+margin_bottom = 328.0
+mouse_filter = 2
+custom_constants/separation = 50
+
+[node name="Restart" type="Button" parent="VBoxContainer"]
+margin_right = 383.0
+margin_bottom = 88.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+mouse_filter = 1
+theme = SubResource( 3 )
+custom_styles/hover = SubResource( 5 )
+custom_styles/normal = SubResource( 6 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "RESTART"
+
+[node name="MainMenu" type="Button" parent="VBoxContainer"]
+margin_top = 138.0
+margin_right = 383.0
+margin_bottom = 226.0
+focus_mode = 0
+mouse_filter = 1
+theme = SubResource( 3 )
+custom_styles/hover = SubResource( 5 )
+custom_styles/normal = SubResource( 6 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "MAIN  MENU"

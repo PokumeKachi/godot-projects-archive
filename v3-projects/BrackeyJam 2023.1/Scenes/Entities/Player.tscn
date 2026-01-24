@@ -1,0 +1,96 @@
+[gd_scene load_steps=7 format=2]
+
+[ext_resource path="res://Sprites/Base.png" type="Texture" id=1]
+[ext_resource path="res://Sounds/Jump.wav" type="AudioStream" id=2]
+[ext_resource path="res://Scenes/Particles/Death.tscn" type="PackedScene" id=3]
+[ext_resource path="res://Sounds/Death.wav" type="AudioStream" id=4]
+
+[sub_resource type="GDScript" id=3]
+resource_name = "PlayerScript"
+script/source = "extends KinematicBody2D
+
+signal Die
+signal Finish
+
+export var Dead = false
+
+onready var JumpSound = $Jump
+
+export var MoveDir = Vector2.ZERO
+export var Friction = .2
+export var Acceleration = .05
+export var MaxSpeed = 500
+
+export var JumpPower = 1000
+export var JumpVel = 0
+export var JumpCooldownTime = .35
+var LastJump = 0
+
+export var Gravity = 50
+export var MaxFallSpeed = 1000
+
+export onready var RespawnPoint = transform.get_origin()
+
+func Jump():
+	if OS.get_ticks_msec()/1000.0 - LastJump <= JumpCooldownTime and not is_on_floor():
+		return
+	if JumpPower == 0:
+		return
+	
+	JumpVel -= JumpPower
+	JumpSound.play()
+	LastJump = OS.get_ticks_msec()/1000.0
+
+func _ready():
+	pass
+
+func _physics_process(_delta):
+	if Dead:
+		return
+	
+	_delta = _delta * 60
+	
+	JumpVel += Gravity * _delta
+	# Input processing
+	var Accel = Acceleration
+	
+	if not is_on_floor():
+		Accel *= 2
+	
+	if Input.is_action_pressed(\"ui_left\"):
+		MoveDir.x = lerp(MoveDir.x,-MaxSpeed,Accel * _delta)
+	elif Input.is_action_pressed(\"ui_right\"):
+		MoveDir.x = lerp(MoveDir.x,MaxSpeed,Accel * _delta) 
+	else:
+		MoveDir.x = lerp(MoveDir.x,0,Friction * _delta)
+		
+	if Input.is_action_pressed(\"ui_up\"):
+		Jump()
+		
+	MoveDir.y = clamp(JumpVel,-JumpPower,MaxFallSpeed)
+	MoveDir = move_and_slide(MoveDir,Vector2.UP)
+	JumpVel = MoveDir.y
+"
+
+[sub_resource type="RectangleShape2D" id=2]
+extents = Vector2( 8, 8 )
+
+[node name="Player" type="KinematicBody2D"]
+script = SubResource( 3 )
+
+[node name="Sprite" type="Sprite" parent="."]
+modulate = Color( 0.898039, 0.584314, 0, 1 )
+texture = ExtResource( 1 )
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+scale = Vector2( 0.9, 0.9 )
+shape = SubResource( 2 )
+
+[node name="Jump" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource( 2 )
+
+[node name="Death" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource( 4 )
+
+[node name="DeathParticle" parent="." instance=ExtResource( 3 )]
+modulate = Color( 0.898039, 0.584314, 0, 1 )

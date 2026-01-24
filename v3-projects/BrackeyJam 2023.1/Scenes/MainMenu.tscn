@@ -1,0 +1,309 @@
+[gd_scene load_steps=10 format=2]
+
+[ext_resource path="res://Fonts/OpenSans.ttf" type="DynamicFontData" id=1]
+[ext_resource path="res://Assets/WorldEnvironment.tscn" type="PackedScene" id=2]
+
+[sub_resource type="DynamicFont" id=1]
+size = 100
+outline_size = 1
+outline_color = Color( 0, 0, 0, 1 )
+use_filter = true
+font_data = ExtResource( 1 )
+
+[sub_resource type="Theme" id=2]
+default_font = SubResource( 1 )
+
+[sub_resource type="StyleBoxFlat" id=5]
+bg_color = Color( 0.00784314, 0.0156863, 0.0588235, 1 )
+
+[sub_resource type="GDScript" id=6]
+resource_name = "PlayButtonScript"
+script/source = "extends Button
+
+onready var HoverTween = $HoverTween
+
+onready var OriginalPos = rect_position
+
+func OnHover(MouseEntering):
+	if MouseEntering:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos + Vector2(50,0),
+			.1,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+	else:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos,
+			.3,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+
+func OnClick():
+	get_tree().change_scene(\"res://Scenes/MainLevel.tscn\")
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	connect(\"button_down\",self,\"OnClick\")
+"
+
+[sub_resource type="GDScript" id=7]
+resource_name = "DifficultyButtonScript"
+script/source = "extends Button
+
+onready var HoverTween = $HoverTween
+
+onready var OriginalPos = rect_position
+
+var CurrentDifficulty = 1
+var DifficultyText = {
+	1:\"EASY\",
+	2:\"MEDIUM\",
+	3:\"HARD\",
+	4:\"GAMER\"
+}
+
+func OnHover(MouseEntering):
+	if MouseEntering:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos + Vector2(50,0),
+			.1,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+	else:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos,
+			.3,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+
+func OnClick():
+	if CurrentDifficulty < DifficultyText.size():
+		CurrentDifficulty += 1
+		text = \"DIFFICULTY: \" + str(DifficultyText[CurrentDifficulty])
+	else:
+		CurrentDifficulty = 1
+		text = \"DIFFICULTY: \" + str(DifficultyText[CurrentDifficulty])
+
+	ProjectSettings.set(\"Difficulty\",CurrentDifficulty)
+
+func _ready():
+	ProjectSettings.set(\"Difficulty\",CurrentDifficulty)
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	connect(\"button_down\",self,\"OnClick\")
+"
+
+[sub_resource type="GDScript" id=8]
+resource_name = "CameraShakeButtonScript"
+script/source = "extends Button
+
+onready var HoverTween = $HoverTween
+
+onready var OriginalPos = rect_position
+
+var CameraShakeOn = true
+
+func OnHover(MouseEntering):
+	if MouseEntering:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos + Vector2(50,0),
+			.1,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+	else:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos,
+			.3,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+
+func OnClick():
+	if CameraShakeOn:
+		CameraShakeOn = false
+		text = \"CAMERA SHAKE: OFF\"
+	else:
+		CameraShakeOn = true
+		text = \"CAMERA SHAKE: ON\"
+	
+	ProjectSettings.set(\"Settings/CameraShake\",CameraShakeOn)	
+
+func _ready():
+	ProjectSettings.set(\"Settings/CameraShake\",CameraShakeOn)
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	connect(\"button_down\",self,\"OnClick\")
+"
+
+[sub_resource type="GDScript" id=9]
+resource_name = "BloomButtonScript"
+script/source = "extends Button
+
+onready var HoverTween = $HoverTween
+
+onready var OriginalPos = rect_position
+
+onready var _Environment = get_owner().get_node(\"WorldEnvironment\")
+
+var BloomOn = true
+
+func OnHover(MouseEntering):
+	if MouseEntering:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos + Vector2(50,0),
+			.1,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+	else:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos,
+			.3,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+
+func OnClick():
+	if BloomOn:
+		BloomOn = false
+		text = \"BLOOM: OFF\"
+	else:
+		BloomOn = true
+		text = \"BLOOM: ON\"
+	
+	ProjectSettings.set(\"Settings/Bloom\",BloomOn)
+	_Environment.environment.glow_enabled = BloomOn
+
+func _ready():
+	ProjectSettings.set(\"Settings/Bloom\",BloomOn)
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	connect(\"button_down\",self,\"OnClick\")
+"
+
+[node name="Control" type="Control"]
+margin_right = 40.0
+margin_bottom = 40.0
+rect_pivot_offset = Vector2( -536, -200 )
+
+[node name="ColorRect" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+margin_left = -512.0
+margin_top = -336.0
+margin_right = 472.0
+margin_bottom = 264.0
+rect_scale = Vector2( 2, 2 )
+color = Color( 0, 0.14902, 0.258824, 1 )
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+margin_left = 16.0
+margin_top = 88.0
+margin_right = 922.0
+margin_bottom = 786.0
+rect_scale = Vector2( 0.64, 0.64 )
+custom_constants/separation = 50
+alignment = 1
+
+[node name="Play" type="Button" parent="VBoxContainer"]
+margin_right = 906.0
+margin_bottom = 137.0
+focus_mode = 0
+theme = SubResource( 2 )
+custom_styles/hover = SubResource( 5 )
+custom_styles/pressed = SubResource( 5 )
+custom_styles/focus = SubResource( 5 )
+custom_styles/disabled = SubResource( 5 )
+custom_styles/normal = SubResource( 5 )
+enabled_focus_mode = 0
+text = "PLAY"
+icon_align = 1
+script = SubResource( 6 )
+
+[node name="HoverTween" type="Tween" parent="VBoxContainer/Play"]
+
+[node name="Difficulty" type="Button" parent="VBoxContainer"]
+margin_top = 187.0
+margin_right = 906.0
+margin_bottom = 324.0
+focus_mode = 0
+theme = SubResource( 2 )
+custom_styles/hover = SubResource( 5 )
+custom_styles/pressed = SubResource( 5 )
+custom_styles/focus = SubResource( 5 )
+custom_styles/disabled = SubResource( 5 )
+custom_styles/normal = SubResource( 5 )
+enabled_focus_mode = 0
+text = "DIFFICULTY: EASY"
+icon_align = 1
+script = SubResource( 7 )
+
+[node name="HoverTween" type="Tween" parent="VBoxContainer/Difficulty"]
+
+[node name="CameraShake" type="Button" parent="VBoxContainer"]
+margin_top = 374.0
+margin_right = 906.0
+margin_bottom = 511.0
+focus_mode = 0
+theme = SubResource( 2 )
+custom_styles/hover = SubResource( 5 )
+custom_styles/pressed = SubResource( 5 )
+custom_styles/focus = SubResource( 5 )
+custom_styles/disabled = SubResource( 5 )
+custom_styles/normal = SubResource( 5 )
+enabled_focus_mode = 0
+text = "CAMERA SHAKE: ON"
+icon_align = 1
+script = SubResource( 8 )
+
+[node name="HoverTween" type="Tween" parent="VBoxContainer/CameraShake"]
+
+[node name="Bloom" type="Button" parent="VBoxContainer"]
+margin_top = 561.0
+margin_right = 906.0
+margin_bottom = 698.0
+focus_mode = 0
+theme = SubResource( 2 )
+custom_styles/hover = SubResource( 5 )
+custom_styles/pressed = SubResource( 5 )
+custom_styles/focus = SubResource( 5 )
+custom_styles/disabled = SubResource( 5 )
+custom_styles/normal = SubResource( 5 )
+enabled_focus_mode = 0
+text = "BLOOM: ON"
+icon_align = 1
+script = SubResource( 9 )
+
+[node name="HoverTween" type="Tween" parent="VBoxContainer/Bloom"]
+
+[node name="WorldEnvironment" parent="." instance=ExtResource( 2 )]

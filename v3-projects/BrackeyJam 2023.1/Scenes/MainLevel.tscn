@@ -1,0 +1,390 @@
+[gd_scene load_steps=14 format=2]
+
+[ext_resource path="res://Assets/WorldEnvironment.tscn" type="PackedScene" id=1]
+[ext_resource path="res://Scenes/Entities/Player.tscn" type="PackedScene" id=2]
+[ext_resource path="res://Sounds/Rewind.mp3" type="AudioStream" id=3]
+[ext_resource path="res://Fonts/Arcade.TTF" type="DynamicFontData" id=4]
+[ext_resource path="res://Scenes/UI/PauseMenu.tscn" type="PackedScene" id=5]
+[ext_resource path="res://Sprites/Pause.png" type="Texture" id=6]
+[ext_resource path="res://Sounds/Song2.wav" type="AudioStream" id=7]
+[ext_resource path="res://Scenes/UI/MobileUI.tscn" type="PackedScene" id=8]
+
+[sub_resource type="GDScript" id=1]
+resource_name = "MainScript"
+script/source = "extends Node2D
+
+var BloomOn = true
+
+export var DeathTransitionTime = 1
+export var LevelTransitionTime = 2
+
+onready var Player = $Player
+onready var _Camera = $Camera
+onready var _Tween = $Tween
+onready var _Environment = $WorldEnvironment
+
+onready var LevelText = $Level
+onready var TimerText = $Timer
+
+onready var PauseMenu = $PauseMenu
+
+var Paused = false
+
+var _Time = 0
+var TimerFreeze = false
+
+onready var RewindSFX = $Rewind
+onready var Music = $Music
+
+var CurrentLevelCount = 0
+
+var CurrentLevel
+
+var Levels = [
+	\"res://Scenes/Levels 2/Level 1/\"
+]
+
+var LevelPath = \"res://Scenes/Levels 2/Level 1/\"
+
+func OnDeath():
+	if Player.Dead:
+		return
+		
+	_Time = 0
+	
+	Player.Dead = true
+	
+	Player.MaxSpeed = 0
+	Player.JumpPower = 0
+	Player.Gravity = 0
+	Player.JumpVel = 0
+	Player.MoveDir = Vector2.ZERO
+	
+	Player.get_node(\"Sprite\").hide()
+	
+	Player.get_node(\"DeathParticle\").restart()
+	Player.get_node(\"Death\").play()
+	
+	yield(get_tree().create_timer(DeathTransitionTime,false),\"timeout\")
+	
+	get_tree().reload_current_scene()
+
+func LevelUp():
+	if Player.Dead:
+		return
+	
+	CurrentLevelCount += 1
+	
+	LevelText.text = \"LEVEL \" + str(CurrentLevelCount)
+	
+	if CurrentLevelCount == 11:
+		CurrentLevel.queue_free()
+		
+		LevelText.text = \"LEVEL 10\"
+		
+		TimerFreeze = true
+		
+		_Tween.interpolate_property(
+			LevelText,
+			\"rect_position\",
+			LevelText.rect_position,Vector2(-LevelText.rect_size.x,0),
+			LevelTransitionTime,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		_Tween.start()
+		
+		_Tween.interpolate_property(
+			TimerText,
+			\"rect_position\",
+			TimerText.rect_position,Vector2(0,0),
+			LevelTransitionTime,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		_Tween.start()
+	
+		var OldMaxSpeed = Player.MaxSpeed
+		Player.MaxSpeed = 0
+		var OldJumpPower = Player.JumpPower
+		Player.JumpPower = 0
+		var OldGravity = Player.Gravity
+		Player.Gravity = 0
+		var OldJumpVel = Player.JumpVel
+		Player.JumpVel = 0
+		
+		Player.MoveDir = Vector2.ZERO
+		
+		_Tween.interpolate_property(
+			Player,
+			\"global_position\",
+			Player.global_position,Vector2(0,100),
+			LevelTransitionTime,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		_Tween.start()
+		
+		yield(get_tree().create_timer(LevelTransitionTime + 2,false),\"timeout\")
+		
+		get_tree().reload_current_scene()
+		
+	elif CurrentLevel:
+		_Tween.interpolate_property(
+			_Environment.environment,\"adjustment_saturation\",
+			_Environment.environment.adjustment_saturation,0,
+			LevelTransitionTime/2,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		_Tween.start()
+		
+		_Camera.ShakeStart(10,LevelTransitionTime)
+		
+		var PausePosition = Music.get_playback_position()
+		Music.stop()
+		
+		LevelText.hide()
+		
+		CurrentLevel.queue_free()
+	
+		var OldMaxSpeed = Player.MaxSpeed
+		Player.MaxSpeed = 0
+		var OldJumpPower = Player.JumpPower
+		Player.JumpPower = 0
+		var OldGravity = Player.Gravity
+		Player.Gravity = 0
+		var OldJumpVel = Player.JumpVel
+		Player.JumpVel = 0
+		
+		Player.MoveDir = Vector2.ZERO
+		
+		_Tween.interpolate_property(
+			Player,
+			\"global_position\",
+			Player.global_position,Player.RespawnPoint,
+			LevelTransitionTime,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		_Tween.start()
+		
+		RewindSFX.play()
+		
+		TimerFreeze = true
+		
+		yield(get_tree().create_timer(LevelTransitionTime,false),\"timeout\")
+		
+		_Environment.environment.adjustment_saturation = 1
+		
+		TimerFreeze = false
+		
+		LevelText.show()
+		
+		Player.MaxSpeed = OldMaxSpeed
+		Player.JumpPower = OldJumpPower
+		Player.Gravity = OldGravity
+		
+		Music.seek(PausePosition)
+		Music.play()
+	
+	if CurrentLevelCount <= 10:
+		var LevelPathToLoad = LevelPath + str(CurrentLevelCount) + \".tscn\"
+		var LoadedLevel = load(LevelPathToLoad).instance()
+		
+		CurrentLevel = LoadedLevel
+		call_deferred(\"add_child\",LoadedLevel)
+		call_deferred(\"move_child\",LoadedLevel,Player.get_index() + 1)
+
+func _ready():
+	BloomOn = ProjectSettings.get(\"Settings/Bloom\")
+	
+	if not BloomOn:
+		_Environment.environment.glow_enabled = false
+	
+	Player.connect(\"Die\",self,\"OnDeath\")
+	Player.connect(\"Finish\",self,\"LevelUp\")
+	LevelUp()
+
+onready var CameraOrigPosition = _Camera.global_position
+
+func _process(delta):
+	if not CameraOrigPosition or not _Camera:
+		_Camera.global_position = CameraOrigPosition + Vector2(
+			0,
+			cos(OS.get_ticks_msec()/1000.0) * 20
+			)
+			
+		_Camera.rotation_degrees = cos(OS.get_ticks_msec()/3000.0)
+	
+	if not TimerFreeze:
+		_Time += delta
+		TimerText.text = str(floor(_Time * 100)/100)
+		
+	if Input.is_action_just_pressed(\"esc\"):
+		if TimerFreeze:
+			return
+		if not get_tree().paused:
+			get_tree().paused = true
+			PauseMenu.show()
+"
+
+[sub_resource type="GDScript" id=5]
+resource_name = "CameraScript"
+script/source = "extends Camera2D
+
+signal Shake
+
+var CameraShakeOn = true
+
+export var shake_power = 4
+export var shake_time = 0.4
+var isShake = false
+var curPos
+var elapsedtime = 0
+
+func ShakeStart(Amplitude,Duration):
+	if not CameraShakeOn:
+		return
+	
+	shake_power = Amplitude
+	shake_time = Duration
+	isShake = true
+	#emit_signal(\"Shake\")
+
+func _ready():
+	CameraShakeOn = ProjectSettings.get(\"Settings/CameraShake\")
+	randomize()
+	curPos = offset
+
+func _process(delta):
+	if isShake:
+		shake(delta)
+
+func shake(delta):
+	if elapsedtime < shake_time:
+		offset =  Vector2(randf(), randf()) * shake_power
+		elapsedtime += delta
+	else:
+		isShake = false
+		elapsedtime = 0
+		offset = curPos     
+"
+
+[sub_resource type="DynamicFont" id=2]
+size = 32
+outline_size = 1
+outline_color = Color( 0, 0, 0, 1 )
+font_data = ExtResource( 4 )
+
+[sub_resource type="Theme" id=3]
+default_font = SubResource( 2 )
+
+[sub_resource type="GDScript" id=4]
+resource_name = "PauseButtonScript"
+script/source = "extends TextureButton
+
+onready var HoverTween
+
+func OnClick(Clicking):
+	if Clicking:
+		Input.action_press(\"esc\")
+	else:
+		Input.action_release(\"esc\")
+
+onready var OriginalScale = rect_scale
+
+func OnHover(Hovering):
+	HoverTween.remove_all()
+	
+	if Hovering:
+		HoverTween.interpolate_property(
+			self,\"rect_scale\",
+			rect_scale,OriginalScale + Vector2(.5,.5),
+			.1,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+	else:
+		HoverTween.interpolate_property(
+			self,\"rect_scale\",
+			rect_scale,OriginalScale,
+			.1,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+
+func _enter_tree():
+	HoverTween = $HoverTween
+	
+	connect(\"button_down\",self,\"OnClick\",[true])
+	connect(\"button_up\",self,\"OnClick\",[false])	
+	
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	
+	rect_pivot_offset = rect_size/2
+"
+
+[node name="MainLevel" type="Node2D"]
+script = SubResource( 1 )
+
+[node name="ColorRect" type="ColorRect" parent="."]
+margin_left = -512.0
+margin_top = -320.0
+margin_right = 512.0
+margin_bottom = 320.0
+color = Color( 0, 0.14902, 0.258824, 1 )
+
+[node name="Player" parent="." instance=ExtResource( 2 )]
+
+[node name="Camera" type="Camera2D" parent="."]
+rotating = true
+current = true
+zoom = Vector2( 1.1, 1.1 )
+script = SubResource( 5 )
+
+[node name="WorldEnvironment" parent="." instance=ExtResource( 1 )]
+
+[node name="Tween" type="Tween" parent="."]
+
+[node name="Rewind" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 3 )
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 7 )
+autoplay = true
+
+[node name="Level" type="Label" parent="."]
+margin_left = -483.0
+margin_top = -292.0
+margin_right = -266.0
+margin_bottom = -259.0
+theme = SubResource( 3 )
+text = "LEVEL 1"
+
+[node name="Timer" type="Label" parent="."]
+margin_left = 261.0
+margin_top = -292.0
+margin_right = 478.0
+margin_bottom = -259.0
+theme = SubResource( 3 )
+text = "9999.99"
+align = 2
+
+[node name="PauseButton" type="TextureButton" parent="."]
+margin_left = -32.0
+margin_top = -336.0
+margin_right = 38.0
+margin_bottom = -266.0
+rect_pivot_offset = Vector2( 35, 35 )
+texture_normal = ExtResource( 6 )
+expand = true
+stretch_mode = 4
+script = SubResource( 4 )
+
+[node name="HoverTween" type="Tween" parent="PauseButton"]
+
+[node name="PauseMenu" parent="." instance=ExtResource( 5 )]
+visible = false
+
+[node name="UI" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="MobileUI" parent="UI" instance=ExtResource( 8 )]
+rect_pivot_offset = Vector2( 512, 320 )

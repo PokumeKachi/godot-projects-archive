@@ -1,0 +1,100 @@
+[gd_scene load_steps=6 format=2]
+
+[ext_resource path="res://Scenes/Obstacle.tscn" type="PackedScene" id=1]
+[ext_resource path="res://Scenes/Player.tscn" type="PackedScene" id=2]
+[ext_resource path="res://Scenes/Base.tscn" type="PackedScene" id=3]
+[ext_resource path="res://Assets/Environment.tres" type="Environment" id=4]
+
+[sub_resource type="GDScript" id=3]
+resource_name = "MainLevelScript"
+script/source = "extends Spatial
+
+func _ready():
+	randomize()
+	
+	for i in $Map.get_children():
+		if i.name.find(\"Obstacle\") != -1:
+			var material:Material = i.get_node(\"Mesh\").get_surface_material(0)
+			
+			var color = randi()%3
+			
+			if color == 0:
+				material.albedo_color = Color(1,0,0)
+			if color == 1:
+				material.albedo_color = Color(0,1,0)
+			if color == 2:
+				material.albedo_color = Color(0,0,1)
+			
+			i.get_node(\"Mesh\").set_surface_material(0,material)
+"
+
+[node name="MainLevel" type="Spatial"]
+script = SubResource( 3 )
+
+[node name="Map" type="Spatial" parent="."]
+
+[node name="Base" parent="Map" instance=ExtResource( 3 )]
+transform = Transform( 100, 0, 0, 0, 10, 0, 0, 0, 100, 0, 7, 0 )
+visible = false
+
+[node name="Obstacle" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 5, 0, 0, 0, 3, 0, 0, 0, 1, 45, 0, -20 )
+
+[node name="Obstacle2" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( -1.31134e-06, 0, 1, 0, 3, 0, -30, 0, -4.37114e-08, 29, 0, -1 )
+
+[node name="Obstacle4" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 30, 0, 0, 0, 3, 0, 0, 0, 1, -40.4845, 0, 3.74172 )
+
+[node name="Obstacle5" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 20.8477, 0, 0.719085, 0, 3, 0, -21.5726, 0, 0.694922, -37.1211, 0, -35.2911 )
+
+[node name="Obstacle6" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 20.8477, 0, 0.719085, 0, 3, 0, -21.5726, 0, 0.694922, 60.66, 0, 41.584 )
+
+[node name="Obstacle7" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( -22.9813, 0, -0.642787, 0, 3, 0, 19.2836, 0, -0.766045, -57.096, 0, 64.312 )
+
+[node name="Obstacle8" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( -29.0764, 0, 0.246221, 0, 3, 0, -7.38664, 0, -0.969214, 3.78786, 0, 72.6349 )
+
+[node name="Obstacle3" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 20, 0, 0, 0, 3, 0, 0, 0, 1, -11.3575, 0, 23.6658 )
+
+[node name="Obstacle9" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 10, 0, 0, 0, 3, 0, 0, 0, 1, -3.73343, 0, -25.8201 )
+
+[node name="Obstacle10" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 3.66355, 0, 0.930475, 0, 3, 0, -9.30475, 0, 0.366355, -68.2419, 0, 28.2949 )
+
+[node name="Obstacle11" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 3.66355, 0, 0.930475, 0, 3, 0, -9.30475, 0, 0.366355, -66.3468, 0, -58.3292 )
+
+[node name="Obstacle12" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 3.66355, 0, 0.930475, 0, 3, 0, -9.30475, 0, 0.366355, 61.6613, 0, -55.0237 )
+
+[node name="Obstacle13" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 3.66355, 0, 0.930475, 0, 3, 0, -9.30475, 0, 0.366355, 73.6293, 0, 73.8384 )
+
+[node name="Obstacle14" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 3.66355, 0, 0.930475, 0, 3, 0, -9.30475, 0, 0.366355, 73.1986, 0, -15.3243 )
+
+[node name="Obstacle15" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 3.66355, 0, 0.930475, 0, 3, 0, -9.30475, 0, 0.366355, 12.5915, 0, -62.2077 )
+
+[node name="Obstacle16" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 3.66355, 0, 0.930475, 0, 3, 0, -9.30475, 0, 0.366355, -34.0656, 0, 79.4584 )
+
+[node name="Obstacle17" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 3.66355, 0, 0.930475, 0, 3, 0, -9.30475, 0, 0.366355, 55.6038, 0, 88.985 )
+
+[node name="Obstacle18" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 3.66355, 0, 0.930475, 0, 3, 0, -9.30475, 0, 0.366355, 12.747, 0, 46.4565 )
+
+[node name="Obstacle19" parent="Map" instance=ExtResource( 1 )]
+transform = Transform( 3.66355, 0, 0.930475, 0, 3, 0, -9.30475, 0, 0.366355, -86.056, 0, -30.2815 )
+
+[node name="Player" parent="." instance=ExtResource( 2 )]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource( 4 )

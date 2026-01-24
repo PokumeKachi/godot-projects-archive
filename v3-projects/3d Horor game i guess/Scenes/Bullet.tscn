@@ -1,0 +1,66 @@
+[gd_scene load_steps=9 format=2]
+
+[ext_resource path="res://Assets/Trail3D.gd" type="Script" id=1]
+
+[sub_resource type="GDScript" id=5]
+resource_name = "BulletScript"
+script/source = "extends Area
+
+export var Shot = false
+export var Direction = Vector3.ZERO
+export var Speed = 150
+
+var ElapsedTime = 0
+
+func _ready():
+	pass
+
+func _process(delta):
+	if Shot:
+		global_translation += Direction.normalized() * delta * Speed
+		ElapsedTime += delta
+	if ElapsedTime >= 2:
+		queue_free()
+"
+
+[sub_resource type="SpatialMaterial" id=3]
+albedo_color = Color( 0.721569, 0.45098, 0.2, 1 )
+metallic = 1.0
+roughness = 0.0
+
+[sub_resource type="SphereMesh" id=1]
+material = SubResource( 3 )
+
+[sub_resource type="SphereShape" id=2]
+
+[sub_resource type="SpatialMaterial" id=9]
+albedo_color = Color( 0, 0, 1, 1 )
+metallic = 1.0
+metallic_specular = 1.0
+rim_enabled = true
+rim = 1.0
+rim_tint = 1.0
+
+[sub_resource type="Curve" id=7]
+_data = [ Vector2( 0, 1 ), 0.0, -0.312397, 0, 0, Vector2( 1, 0 ), 0.0, 0.0, 0, 0 ]
+
+[sub_resource type="Gradient" id=8]
+colors = PoolColorArray( 1, 0, 0, 1, 1, 0, 0, 1 )
+
+[node name="Bullet" type="Area"]
+script = SubResource( 5 )
+Speed = 50
+
+[node name="Mesh" type="MeshInstance" parent="."]
+mesh = SubResource( 1 )
+
+[node name="Collision" type="CollisionShape" parent="."]
+shape = SubResource( 2 )
+
+[node name="Trail3D" type="ImmediateGeometry" parent="."]
+material_override = SubResource( 9 )
+script = ExtResource( 1 )
+lifetime = 1.0
+base_width = 0.1
+width_profile = SubResource( 7 )
+color_gradient = SubResource( 8 )

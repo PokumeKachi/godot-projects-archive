@@ -1,0 +1,323 @@
+[gd_scene load_steps=11 format=2]
+
+[ext_resource path="res://Fonts/OpenSans.ttf" type="DynamicFontData" id=1]
+
+[sub_resource type="GDScript" id=6]
+resource_name = "PauseMenuScript"
+script/source = "extends CanvasLayer
+
+onready var _Camera 
+
+func _enter_tree():
+	hide()
+	_Camera = get_owner().get_node(\"Camera\")
+
+func _process(delta):
+	#transform.origin = _Camera.global_position
+	#rotation_degrees = -_Camera.rotation_degrees
+	pass
+"
+
+[sub_resource type="DynamicFont" id=9]
+size = 100
+outline_size = 1
+outline_color = Color( 0, 0, 0, 1 )
+use_filter = true
+font_data = ExtResource( 1 )
+
+[sub_resource type="Theme" id=2]
+default_font = SubResource( 9 )
+
+[sub_resource type="StyleBoxFlat" id=3]
+bg_color = Color( 0.627451, 0, 0, 1 )
+
+[sub_resource type="GDScript" id=7]
+resource_name = "ResumeButtonScript"
+script/source = "extends Button
+
+onready var HoverTween = $HoverTween
+
+onready var OriginalPos = rect_position
+
+func OnHover(MouseEntering):
+	if MouseEntering:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos + Vector2(20,0),
+			.1,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+	else:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos,
+			.3,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+
+func OnClick():
+	get_tree().paused = false
+	get_owner().hide()
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	connect(\"button_down\",self,\"OnClick\")
+"
+
+[sub_resource type="GDScript" id=8]
+resource_name = "MusicButtonScript"
+script/source = "extends Button
+
+onready var HoverTween = $HoverTween
+
+onready var OriginalPos = rect_position
+
+func OnHover(MouseEntering):
+	if MouseEntering:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos + Vector2(20,0),
+			.1,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+	else:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos,
+			.3,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+
+func OnClick():
+	var Menu = get_parent().get_parent()
+	var Main = Menu.get_parent()
+	var Music:AudioStreamPlayer = Main.get_node(\"Music\")
+	
+	if Music.playing:
+		Music.stop()
+		text = \"MUSIC: OFF\"
+	else:
+		Music.play()
+		text = \"MUSIC: ON\"
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	connect(\"button_down\",self,\"OnClick\")
+"
+
+[sub_resource type="GDScript" id=4]
+resource_name = "ResetButtonScript"
+script/source = "extends Button
+
+onready var HoverTween = $HoverTween
+
+onready var OriginalPos = rect_position
+
+func OnHover(MouseEntering):
+	if MouseEntering:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos + Vector2(20,0),
+			.1,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+	else:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos,
+			.3,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+
+func OnClick():
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	connect(\"button_down\",self,\"OnClick\")
+"
+
+[sub_resource type="GDScript" id=10]
+resource_name = "QuitToMenuButtonScript"
+script/source = "extends Button
+
+onready var HoverTween = $HoverTween
+
+onready var OriginalPos = rect_position
+
+func OnHover(MouseEntering):
+	if MouseEntering:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos + Vector2(20,0),
+			.1,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+	else:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos,
+			.3,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+
+func OnClick():
+	get_tree().paused = false
+	get_tree().change_scene(\"res://Scenes/MainMenu.tscn\")
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	connect(\"button_down\",self,\"OnClick\")
+
+func _process(delta):
+	pass
+"
+
+[sub_resource type="GDScript" id=5]
+resource_name = "QuitButtonScript"
+script/source = "extends Button
+
+onready var HoverTween = $HoverTween
+
+onready var OriginalPos = rect_position
+
+func OnHover(MouseEntering):
+	if MouseEntering:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos + Vector2(20,0),
+			.1,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+	else:
+		HoverTween.remove_all()
+		
+		HoverTween.interpolate_property(
+			self,\"rect_position\",
+			self.rect_position,OriginalPos,
+			.3,Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+		
+		HoverTween.start()
+
+func OnClick():
+	get_tree().quit()
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	connect(\"button_down\",self,\"OnClick\")
+
+func _process(delta):
+	pass
+"
+
+[node name="PauseMenu" type="CanvasLayer"]
+pause_mode = 2
+script = SubResource( 6 )
+
+[node name="ColorRect" type="ColorRect" parent="."]
+margin_left = -1261.0
+margin_top = -521.0
+margin_right = 2739.0
+margin_bottom = 1479.0
+color = Color( 0.207843, 0, 0, 1 )
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+margin_left = -264.0
+margin_top = -293.0
+margin_right = 234.0
+margin_bottom = 432.0
+rect_scale = Vector2( 0.8, 0.8 )
+custom_constants/separation = 10
+alignment = 1
+
+[node name="Resume" type="Button" parent="VBoxContainer"]
+margin_right = 498.0
+margin_bottom = 137.0
+theme = SubResource( 2 )
+custom_styles/normal = SubResource( 3 )
+text = "RESUME"
+script = SubResource( 7 )
+
+[node name="HoverTween" type="Tween" parent="VBoxContainer/Resume"]
+
+[node name="Music" type="Button" parent="VBoxContainer"]
+margin_top = 147.0
+margin_right = 498.0
+margin_bottom = 284.0
+theme = SubResource( 2 )
+custom_styles/normal = SubResource( 3 )
+text = "MUSIC: ON"
+script = SubResource( 8 )
+
+[node name="HoverTween" type="Tween" parent="VBoxContainer/Music"]
+
+[node name="Reset" type="Button" parent="VBoxContainer"]
+margin_top = 294.0
+margin_right = 498.0
+margin_bottom = 431.0
+theme = SubResource( 2 )
+custom_styles/normal = SubResource( 3 )
+text = "RESET"
+script = SubResource( 4 )
+
+[node name="HoverTween" type="Tween" parent="VBoxContainer/Reset"]
+
+[node name="MainMenu" type="Button" parent="VBoxContainer"]
+margin_top = 441.0
+margin_right = 498.0
+margin_bottom = 578.0
+theme = SubResource( 2 )
+custom_styles/normal = SubResource( 3 )
+text = "MENU"
+script = SubResource( 10 )
+
+[node name="HoverTween" type="Tween" parent="VBoxContainer/MainMenu"]
+
+[node name="Quit" type="Button" parent="VBoxContainer"]
+margin_top = 588.0
+margin_right = 498.0
+margin_bottom = 725.0
+theme = SubResource( 2 )
+custom_styles/normal = SubResource( 3 )
+text = "QUIT"
+script = SubResource( 5 )
+
+[node name="HoverTween" type="Tween" parent="VBoxContainer/Quit"]

@@ -1,0 +1,649 @@
+[gd_scene load_steps=20 format=2]
+
+[ext_resource path="res://Scenes/Entities/Note.tscn" type="PackedScene" id=1]
+[ext_resource path="res://Scenes/Entities/LimitLine.tscn" type="PackedScene" id=2]
+[ext_resource path="res://Assets/WorldEnvironment.tscn" type="PackedScene" id=3]
+[ext_resource path="res://Fonts/Arcade.TTF" type="DynamicFontData" id=4]
+[ext_resource path="res://Fonts/OpenSans.ttf" type="DynamicFontData" id=5]
+[ext_resource path="res://Assets/Sounds/Bruh.mp3" type="AudioStream" id=6]
+[ext_resource path="res://Assets/Sounds/CorrectKey.wav" type="AudioStream" id=7]
+[ext_resource path="res://Assets/Sounds/LevelFinish.wav" type="AudioStream" id=8]
+[ext_resource path="res://Sprites/ParallaxBackground.jpg" type="Texture" id=9]
+[ext_resource path="res://Scenes/UI/PauseMenu.tscn" type="PackedScene" id=10]
+[ext_resource path="res://Scenes/Particles/KeyDestroy.tscn" type="PackedScene" id=11]
+
+[sub_resource type="GDScript" id=1]
+resource_name = "MainLevelScript"
+script/source = "extends Node2D
+
+var NoteCache = []
+var CtrlDown = false
+export var GameOver = false
+
+onready var Sounds = {
+	\"Bruh\" : $Sounds/BruhSFX,
+	\"CorrectKey\" : $Sounds/CorrectKeySFX,
+	\"LevelFinish\" : $Sounds/LevelFinishSFX,
+}
+
+onready var LimitBar = $LimitBar
+onready var StartBar = $StartBar
+onready var BaseNote = $Note
+onready var ScoreText:Label = $Score
+onready var ScoreEffectText:Label = ScoreText.get_node(\"ScoreEffectText\")
+
+onready var _Camera = $Camera
+onready var _Tween = $Tween
+onready var _Environment = $WorldEnvironment
+
+onready var GameOverUI = _Camera.get_node(\"GameOverUI\")
+
+onready var ScoreTextDefaultColor = ScoreText.get_color(\"font_color\")
+
+var FarthestPoint = 400
+var LastNote = 0
+
+var NoteInterval = 3
+var NoteIntervalDecreaseAmount = .2
+var LowestNoteInterval:float = .5
+
+var ScrollingSpeed = 100
+
+var Score = 0
+var LastScoreUpdate = 0
+
+var Accuracy = 0
+var Mistakes = 0
+
+var SpawnedNotes = []
+
+var Keys = [
+	\"A\",
+	\"S\",
+	\"K\",
+	\"L\"
+]
+
+onready var KeyDestroyEffect = $KeyDestroy
+
+func OnLimitBarEnter(Note,IsEntering):
+	if not weakref(Note).get_ref():
+		return
+	
+	if Note.PressedDetected:
+		return
+	
+	LastNote = 0
+	
+	if GameOver:
+		return
+	
+	GameOver = true
+	
+	_Camera.ShakeStart(200,.2)
+	
+	var Key = Note.get_node(\"Text\").text
+	
+	var Effects = []
+	
+	for Note in NoteCache:
+		if weakref(Note).get_ref():
+			var Position:Vector2 = Note.transform.origin
+			
+			var Effect = KeyDestroyEffect.duplicate()
+			
+			Effects.push_back(Effect)
+			
+			add_child(Effect)
+			
+			Effect.transform.origin = Position
+			
+			Effect.get_node(\"Particle\").restart()
+			
+			Note.queue_free()
+		
+	GameOverUI.show()
+	
+	GameOverUI.get_node(\"Score\").text = \"Score: \" + str(Score)
+	GameOverUI.get_node(\"Accuracy\").text = \"Accuracy: \" + str(Accuracy)
+	GameOverUI.get_node(\"Mistakes\").text = \"Mistakes: \" + str(Mistakes)
+	
+	Sounds.LevelFinish.play()
+	
+	yield(get_tree().create_timer(2,false),\"timeout\")
+	
+	for Effect in Effects:
+		Effect.queue_free()
+	
+	yield(get_tree().create_timer(10,false),\"timeout\")
+	
+	get_tree().change_scene(\"res://Scenes/MainMenu.tscn\")
+
+onready var CtrlCache = []
+
+func OnStartBarEnter(Note,IsEntering):
+	if GameOver:
+		return
+	
+	if Note.PressedDetected:
+		return
+	
+	var Key = Note.get_node(\"Text\").text
+	
+	if Note.get(\"SpecialCase\") == \"Ctrl\":
+		var NoteHolder = Note.get_parent()
+		
+		if CtrlCache.find(NoteHolder) == -1:
+			var Info = {
+				\"Note\" : NoteHolder,
+				\"Key\" : \"Ctrl\",
+				\"Combination\" : NoteHolder.get_child(Note.get_parent().get_child_count()-1).get_node(\"Text\").text
+			}
+			CtrlCache.append(NoteHolder)
+			SpawnedNotes.append(Info)
+	elif Key == \" \":
+		SpawnedNotes.append({
+			\"Note\" : Note,
+			\"Key\" : \" \",
+		})
+	else:
+		SpawnedNotes.append({
+			\"Note\" : Note,
+			\"Key\" : Key
+		})
+
+func _ready():
+	if ProjectSettings.get(\"Keys\"):
+		Keys = ProjectSettings.get(\"Keys\")
+	
+	if ProjectSettings.get(\"Speed\"):
+		ScrollingSpeed += ProjectSettings.get(\"Speed\") * 30
+	
+	if ProjectSettings.get(\"Frequency\"):
+		print(ProjectSettings.get(\"Frequency\"))
+		LowestNoteInterval = (16.0 - float(ProjectSettings.get(\"Frequency\")))/10
+		print(LowestNoteInterval)
+	
+	randomize()
+	BaseNote.Gravity = 0
+	LimitBar.connect(\"body_entered\",self,\"OnLimitBarEnter\",[true])
+	StartBar.connect(\"body_entered\",self,\"OnStartBarEnter\",[true])
+	
+	LastNote = NoteInterval
+
+func _process(delta):
+	if GameOver:
+		return
+	
+	if LastScoreUpdate != Score: # The score has changed:
+		var ScoreEffect = ScoreEffectText.duplicate()
+		ScoreEffect.text = \"+1\"
+		ScoreEffect.rect_position = Vector2(rand_range(-ScoreEffect.rect_size.x/2,ScoreEffect.rect_size.x/2),75)
+		ScoreEffect.show()
+		
+		_Tween.interpolate_property(
+			ScoreEffect,\"rect_position\",
+			ScoreEffect.rect_position,ScoreEffect.rect_position + Vector2(0,-25),
+			.5,Tween.TRANS_CUBIC,Tween.EASE_OUT
+		)
+		
+		_Tween.start()
+		
+		ScoreText.add_child(ScoreEffect)
+		
+		ScoreText.text = \"SCORE:\" + str(Score)
+		
+		if Score > LastScoreUpdate:
+			Sounds.CorrectKey.pitch_scale = rand_range(800,1200)/1000
+			Sounds.CorrectKey.play()
+			
+			ScoreText.add_color_override(\"font_color\",Color(0,1.0,0))
+			
+			ScoreEffect.add_color_override(\"font_outline_modulate\",Color(0,1.0,0))
+			ScoreEffect.text = \"+1\"
+		else:
+			Sounds.Bruh.pitch_scale = rand_range(950,1050)/1000
+			Sounds.Bruh.play()
+			
+			ScoreText.add_color_override(\"font_color\",Color(1.0,0,0))
+			
+			ScoreEffect.add_color_override(\"font_outline_modulate\",Color(1.0,0,0))
+			ScoreEffect.text = \"-1\"
+		
+		LastScoreUpdate = Score
+		
+		yield(get_tree().create_timer(.5,false),\"timeout\")
+		
+		_Tween.interpolate_property(
+			ScoreEffect,\"rect_position\",
+			ScoreEffect.rect_position,ScoreEffect.rect_position + Vector2(0,200),
+			1,Tween.TRANS_QUAD,Tween.EASE_IN
+		)
+		
+		_Tween.start()
+		
+		ScoreText.add_color_override(\"font_color\",ScoreTextDefaultColor)
+		
+		yield(get_tree().create_timer(1,false),\"timeout\")
+		
+		ScoreEffect.queue_free()
+		
+	
+	if SpawnedNotes.size() == 0:
+		return
+	
+	var LastNoteInfo = SpawnedNotes[0]
+	
+	var Note = LastNoteInfo.Note
+	
+	if weakref(Note).get_ref():
+		if Note.get_node_or_null(\"CtrlKey\"):
+			for LetterNode in Note.get_children():
+				if LetterNode.name == \"CtrlKey\":
+					continue
+				LetterNode.get_node(\"Sprite\").modulate = Color(\"00ffb9\")
+		else:
+			Note.get_node(\"Sprite\").modulate = Color(\"00ffb9\")
+
+var CtrlCombinations = [
+	\"C\",
+	\"V\",
+	\"X\",
+	\"Z\",
+	\"Y\"
+]
+
+func _physics_process(delta):
+	if GameOver:
+		return
+	
+	LastNote += delta
+	
+	if LastNote >= NoteInterval:
+		LastNote = 0
+		
+		NoteInterval -= NoteIntervalDecreaseAmount
+		
+		if NoteInterval < LowestNoteInterval:
+			NoteInterval = LowestNoteInterval
+		print(NoteInterval)
+		
+		var KeyLetter = Keys[randi() % Keys.size()]
+		
+		if KeyLetter == \"Space\":
+			KeyLetter = \" \"
+		
+		if KeyLetter == \"Ctrl\":
+			var CloneHolder = Node2D.new()
+			
+			var Count = 0
+			
+			var CombinationKey = CtrlCombinations[randi() % CtrlCombinations.size()]
+			
+			var Tag = Node.new()
+			Tag.name = \"CtrlKey\"
+			
+			CloneHolder.add_child(Tag)
+			
+			CloneHolder.name = \"CtrlKey\"
+			
+			for i in \"CTRL + \" + CombinationKey:
+				var Clone = BaseNote.duplicate()
+				Clone.Gravity = ScrollingSpeed
+				Clone.get_node(\"Text\").text = i
+				Clone.transform.origin = Vector2(Count * 32,0)
+				Clone.SpecialCase = \"Ctrl\"
+				Count += 1
+				CloneHolder.add_child(Clone)
+			
+			CloneHolder.transform.origin = Vector2(stepify(rand_range(-FarthestPoint,FarthestPoint)/2,CloneHolder.scale.x * 2),-400)
+			
+			add_child(CloneHolder)
+			
+			NoteCache.append(CloneHolder)
+		else:
+			var Clone = BaseNote.duplicate()
+			Clone.Gravity = ScrollingSpeed
+			Clone.transform.origin = Vector2(stepify(rand_range(-FarthestPoint,FarthestPoint),Clone.scale.x * 2),-400)
+			Clone.get_node(\"Text\").text = KeyLetter
+			add_child(Clone)
+			
+			NoteCache.append(Clone)
+
+var InScene = false
+
+func _input(event):
+	if GameOver:
+		return
+	
+	#if not Keys.has(event.as_text()):
+	#	return
+	
+	var Key = event.as_text()
+	
+	if not InScene:
+		if SpawnedNotes.size() == 0:
+			return
+		
+		InScene = true
+	
+	var JustPressed = event.is_pressed() and not event.is_echo()
+	
+	if Key.length() != 1:
+		if Key.to_upper().find(\"CONTROL\") != -1 and Key != \"Control\":
+			pass
+		elif Key == \"Space\":
+			Key = \" \"
+		else:
+			return
+	
+	if event.is_echo() or not event.is_pressed():
+		return
+	
+	if SpawnedNotes.size() == 0:
+		Mistakes += 1
+		Score -= 1
+		return
+	
+	if event is InputEventKey:
+		if JustPressed:
+			var LastNoteInfo = SpawnedNotes[0]
+			
+			if LastNoteInfo.Key == \"Ctrl\" and event.as_text().to_upper() == \"CONTROL+\"+LastNoteInfo.Combination:
+				var NoteHolder = LastNoteInfo.Note
+				
+				SpawnedNotes.remove(0)
+				CtrlCache.remove(CtrlCache.find(NoteHolder))
+				
+				for Note in NoteHolder.get_children():
+					if Note.name == \"CtrlKey\":
+						continue
+					Note.Pressed = true
+					Note.get_node(\"KeySuccess\").restart()
+				
+				_Camera.ShakeStart(100,.1)
+				
+				Score += 1
+				
+				Accuracy += 1
+				
+				#Note.get_node(\"Sprite\").modulate = Color(0.1,0.1,0.1,1)
+				
+				yield(get_tree().create_timer(3,false),\"timeout\")
+				
+				if weakref(NoteHolder).get_ref():
+					NoteHolder.queue_free()
+			elif LastNoteInfo.Key.to_upper() == Key.to_upper(): # The player pressed the right key!
+				SpawnedNotes.remove(0)
+				
+				var Note = LastNoteInfo.Note
+				Note.Pressed = true
+				Note.get_node(\"KeySuccess\").restart()
+				
+				_Camera.ShakeStart(100,.1)
+				
+				Score += 1
+				
+				Accuracy += 1
+				
+				#Note.get_node(\"Sprite\").modulate = Color(0.1,0.1,0.1,1)
+				
+				yield(get_tree().create_timer(3,false),\"timeout\")
+				
+				if weakref(Note).get_ref():
+					Note.queue_free()
+			else: #They messed up and pressed the wrong key.
+				Mistakes += 1
+				Score -= 1
+"
+
+[sub_resource type="GDScript" id=7]
+resource_name = "CameraScript"
+script/source = "extends Camera2D
+
+var CameraShakeOn = true
+
+export var shake_power = 4
+export var shake_time = 0.4
+var isShake = false
+var curPos
+var elapsedtime = 0
+
+var noise = OpenSimplexNoise.new()
+
+func ShakeStart(Amplitude,Duration):
+	if not CameraShakeOn:
+		return
+	
+	shake_power = Amplitude
+	shake_time = Duration
+	isShake = true
+	#emit_signal(\"Shake\")
+
+func _ready():
+	# Configure
+	noise.seed = randi()
+	noise.octaves = 4
+	noise.period = 20.0
+	noise.persistence = 0.8
+
+	randomize()
+	curPos = offset
+
+func _enter_tree():
+	pass
+
+var ElapsedTime = 0
+
+func _process(delta):
+	if isShake:
+		shake(delta)
+	
+	ElapsedTime += delta
+	
+	delta = delta * 60
+	
+	if not get_parent().GameOver:
+		global_position = Vector2(
+			cos(ElapsedTime) * 5,
+			sin(ElapsedTime) * 5
+		)
+		
+		rotation_degrees = cos(ElapsedTime)
+	else:
+		global_position = lerp(global_position,Vector2.ZERO,.1 * delta)
+		
+		rotation_degrees = lerp(rotation_degrees,0,.1 * delta)
+
+func shake(delta):
+	if elapsedtime < shake_time:
+		offset =  Vector2(
+			noise.get_noise_2d(cos(OS.get_ticks_usec()/10.0), sin(OS.get_ticks_usec()/10.0)),
+			noise.get_noise_2d(sin(OS.get_ticks_usec()/10.0), cos(OS.get_ticks_usec()/10.0))
+		) * shake_power
+		elapsedtime += delta
+	else:
+		isShake = false
+		elapsedtime = 0
+		offset = curPos
+"
+
+[sub_resource type="DynamicFont" id=12]
+size = 64
+outline_size = 1
+outline_color = Color( 0, 0, 0, 1 )
+use_filter = true
+font_data = ExtResource( 5 )
+
+[sub_resource type="Theme" id=9]
+default_font = SubResource( 12 )
+
+[sub_resource type="DynamicFont" id=10]
+resource_local_to_scene = true
+size = 32
+outline_size = 2
+outline_color = Color( 0.313726, 0.635294, 0.654902, 1 )
+extra_spacing_char = 2
+font_data = ExtResource( 4 )
+
+[sub_resource type="Theme" id=3]
+default_font = SubResource( 10 )
+
+[sub_resource type="DynamicFont" id=11]
+size = 20
+outline_size = 1
+extra_spacing_space = -20
+font_data = ExtResource( 4 )
+
+[sub_resource type="Theme" id=6]
+default_font = SubResource( 11 )
+
+[node name="MainLevel" type="Node2D"]
+script = SubResource( 1 )
+
+[node name="WorldEnvironment" parent="." instance=ExtResource( 3 )]
+
+[node name="Background2" type="Node2D" parent="."]
+
+[node name="Sprite2" type="Sprite" parent="Background2"]
+scale = Vector2( 0.3, 0.3 )
+texture = ExtResource( 9 )
+
+[node name="Sprite3" type="Sprite" parent="Background2"]
+position = Vector2( -1152, 0 )
+scale = Vector2( 0.3, 0.3 )
+texture = ExtResource( 9 )
+flip_h = true
+
+[node name="Sprite4" type="Sprite" parent="Background2"]
+position = Vector2( 1152, 0 )
+scale = Vector2( 0.3, 0.3 )
+texture = ExtResource( 9 )
+flip_h = true
+
+[node name="Sprite" type="Sprite" parent="Background2"]
+position = Vector2( 0, 648 )
+scale = Vector2( 0.3, 0.3 )
+texture = ExtResource( 9 )
+flip_v = true
+
+[node name="Background" type="ColorRect" parent="."]
+visible = false
+margin_left = -2683.0
+margin_top = -1658.0
+margin_right = 47317.0
+margin_bottom = 48342.0
+color = Color( 0.109804, 0.0666667, 0.0392157, 1 )
+
+[node name="Camera" type="Camera2D" parent="."]
+rotating = true
+current = true
+script = SubResource( 7 )
+
+[node name="GameOverUI" type="VBoxContainer" parent="Camera"]
+visible = false
+margin_left = -181.0
+margin_top = -134.0
+margin_right = 150.0
+margin_bottom = 138.0
+alignment = 1
+
+[node name="Score" type="Label" parent="Camera/GameOverUI"]
+margin_right = 331.0
+margin_bottom = 88.0
+rect_pivot_offset = Vector2( 150, 25 )
+theme = SubResource( 9 )
+custom_colors/font_color = Color( 0.545098, 0.231373, 1, 1 )
+text = "Score: adsa"
+align = 1
+valign = 1
+
+[node name="Accuracy" type="Label" parent="Camera/GameOverUI"]
+margin_top = 92.0
+margin_right = 331.0
+margin_bottom = 180.0
+rect_pivot_offset = Vector2( 150, 25 )
+theme = SubResource( 9 )
+custom_colors/font_color = Color( 0.545098, 0.231373, 1, 1 )
+text = "+1"
+align = 1
+valign = 1
+
+[node name="Mistakes" type="Label" parent="Camera/GameOverUI"]
+margin_top = 184.0
+margin_right = 331.0
+margin_bottom = 272.0
+rect_pivot_offset = Vector2( 150, 25 )
+theme = SubResource( 9 )
+custom_colors/font_color = Color( 0.545098, 0.231373, 1, 1 )
+text = "+1"
+align = 1
+valign = 1
+
+[node name="Note" parent="." instance=ExtResource( 1 )]
+position = Vector2( 480, -400 )
+
+[node name="LimitBar" parent="." instance=ExtResource( 2 )]
+modulate = Color( 1, 1, 1, 0.588235 )
+position = Vector2( 0, 300 )
+scale = Vector2( 93.3333, 16.48 )
+
+[node name="StartBar" parent="." instance=ExtResource( 2 )]
+visible = false
+modulate = Color( 1, 1, 1, 0.588235 )
+position = Vector2( 0, -300 )
+scale = Vector2( 93.333, 5 )
+
+[node name="Score" type="Label" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+margin_left = -150.0
+margin_top = 175.0
+margin_right = 150.0
+margin_bottom = 225.0
+rect_pivot_offset = Vector2( 150, 25 )
+theme = SubResource( 3 )
+custom_colors/font_color = Color( 0, 0, 0, 1 )
+text = "SCORE: 0"
+align = 1
+valign = 1
+
+[node name="ScoreEffectText" type="Label" parent="Score"]
+visible = false
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+margin_left = -150.0
+margin_top = -75.0
+margin_right = 150.0
+margin_bottom = -25.0
+rect_pivot_offset = Vector2( 150, 25 )
+theme = SubResource( 6 )
+custom_colors/font_color = Color( 0, 0, 0, 1 )
+custom_colors/font_outline_modulate = Color( 1, 0, 0, 1 )
+text = "+1"
+align = 1
+valign = 1
+
+[node name="Tween" type="Tween" parent="."]
+
+[node name="Sounds" type="Node2D" parent="."]
+
+[node name="BruhSFX" type="AudioStreamPlayer" parent="Sounds"]
+stream = ExtResource( 6 )
+volume_db = -5.0
+
+[node name="CorrectKeySFX" type="AudioStreamPlayer" parent="Sounds"]
+stream = ExtResource( 7 )
+
+[node name="LevelFinishSFX" type="AudioStreamPlayer" parent="Sounds"]
+stream = ExtResource( 8 )
+
+[node name="PauseMenu" parent="." instance=ExtResource( 10 )]
+
+[node name="KeyDestroy" type="Node2D" parent="."]
+
+[node name="Particle" parent="KeyDestroy" instance=ExtResource( 11 )]

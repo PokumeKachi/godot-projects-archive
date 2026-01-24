@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/Rewind.mp3-06f2b48b8f018371bf3053866a5c8637.mp3str"
+
+[deps]
+
+source_file="res://Sounds/Rewind.mp3"
+dest_files=[ "res://.import/Rewind.mp3-06f2b48b8f018371bf3053866a5c8637.mp3str" ]
+
+[params]
+
+loop=false
+loop_offset=0

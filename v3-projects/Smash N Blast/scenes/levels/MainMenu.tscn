@@ -1,0 +1,651 @@
+[gd_scene load_steps=31 format=2]
+
+[ext_resource path="res://fonts/GladlyAccept.ttf" type="DynamicFontData" id=1]
+[ext_resource path="res://fonts/OpenSans-Bold.ttf" type="DynamicFontData" id=2]
+[ext_resource path="res://fonts/OpenSans.ttf" type="DynamicFontData" id=3]
+[ext_resource path="res://scenes/menu/LevelButton.tscn" type="PackedScene" id=4]
+[ext_resource path="res://scripts/WavingText.gd" type="Script" id=5]
+[ext_resource path="res://scripts/LevelButton.gd" type="Script" id=6]
+[ext_resource path="res://scripts/ButtonSelectionScreen.gd" type="Script" id=7]
+[ext_resource path="res://scenes/WorldEnvironment.tscn" type="PackedScene" id=8]
+[ext_resource path="res://sounds/UIHover.wav" type="AudioStream" id=9]
+[ext_resource path="res://sounds/UIClick.wav" type="AudioStream" id=10]
+
+[sub_resource type="GDScript" id=24]
+resource_name = "Attribute"
+script/source = "extends Control
+
+export var CurrentSelectionScreen:NodePath
+"
+
+[sub_resource type="DynamicFont" id=25]
+size = 80
+outline_size = 5
+outline_color = Color( 0.0980392, 0.0901961, 0.0901961, 1 )
+use_filter = true
+extra_spacing_char = 10
+extra_spacing_space = 5
+font_data = ExtResource( 1 )
+
+[sub_resource type="Theme" id=2]
+resource_local_to_scene = true
+default_font = SubResource( 25 )
+
+[sub_resource type="DynamicFont" id=3]
+resource_local_to_scene = true
+size = 60
+use_filter = true
+font_data = ExtResource( 2 )
+
+[sub_resource type="Theme" id=4]
+default_font = SubResource( 3 )
+
+[sub_resource type="GDScript" id=26]
+resource_name = "Handler"
+script/source = "extends Button
+
+onready var HoverTween = $HoverTween
+onready var tween = $Tween
+onready var HoverSound = $Hover
+onready var ClickSound = $Click
+
+var Clicked = false
+
+onready var LoadingScreen = get_owner().get_node(\"LoadingScreen\")
+
+onready var OriginalPosition = self.rect_position
+
+export var TargetSceneName = \"Tutorial\"
+
+onready var TargetScene:NodePath = \"res://scenes/levels/\" + TargetSceneName + \".tscn\"
+
+func _ready():
+	connect(\"mouse_entered\",self,\"_on_LevelButton_mouse_entered\")
+	connect(\"mouse_exited\",self,\"_on_LevelButton_mouse_exited\")
+	connect(\"button_down\",self,\"_on_LevelButton_button_down\")
+
+func _process(delta):
+	pass
+
+func _on_LevelButton_mouse_entered():
+	HoverTween.remove_all()
+	
+	HoverTween.interpolate_property(
+		self,
+		\"rect_position\",
+		OriginalPosition,
+		OriginalPosition - Vector2(0,10),
+		.1,
+		Tween.TRANS_QUAD,
+		Tween.EASE_IN_OUT
+	)
+
+	HoverTween.start()
+	
+	HoverSound.play()
+
+func _on_LevelButton_mouse_exited():
+	HoverTween.remove_all()
+	
+	HoverTween.interpolate_property(
+		self,
+		\"rect_position\",
+		OriginalPosition,
+		OriginalPosition + Vector2(0,10),
+		.1,
+		Tween.TRANS_QUAD,
+		Tween.EASE_IN_OUT
+	)
+
+	HoverTween.start()
+
+func _on_LevelButton_button_down():
+	if Clicked:
+		return
+	else:
+		Clicked = true
+	
+	ClickSound.play()
+"
+
+[sub_resource type="DynamicFont" id=28]
+resource_local_to_scene = true
+size = 50
+use_mipmaps = true
+use_filter = true
+extra_spacing_char = 5
+extra_spacing_space = 5
+font_data = ExtResource( 3 )
+
+[sub_resource type="Theme" id=27]
+resource_local_to_scene = true
+default_font = SubResource( 28 )
+
+[sub_resource type="GDScript" id=29]
+resource_name = "Handler"
+script/source = "extends Label
+
+var DataPath = \"user://data.cfg\"
+
+func _ready():
+	var Config = ConfigFile.new()
+	
+	var err = Config.load(DataPath)
+
+	var CurrentHighScore = Config.get_value(\"EndlessMode\",\"HighScore\")
+	
+	if CurrentHighScore:
+		text = \"HIGH SCORE: \" + str(CurrentHighScore)
+	else:
+		text = \"HIGH SCORE NOT FOUND\"
+"
+
+[sub_resource type="GDScript" id=33]
+resource_name = "SettingsHandler"
+script/source = "extends VBoxContainer
+
+var DataPath = \"user://data.cfg\"
+
+var FalseColor = Color(\"cd5d67\")
+var TrueColor = Color(\"82cd5d\")
+
+var Config = ConfigFile.new()
+
+var DefaultSettings = {
+	\"CameraShake\" : true,
+	\"Bloom\" : true,
+}
+
+func SaveBoolSettings(PropertyName):
+	var Child = get_node(PropertyName)
+	
+	var ClickSound = Child.get_node_or_null(\"Click\")
+	
+	if ClickSound:
+		ClickSound.play()
+	
+	Config.load(DataPath)
+	var DefaultProperty = DefaultSettings[PropertyName]
+	
+	var NewValue
+	
+	var SavedPropertyValue = Config.get_value(\"settings\",PropertyName)
+			
+	if SavedPropertyValue == null:
+		print(\"not found saved settings for \" + PropertyName)
+			
+		NewValue = not DefaultProperty
+		Config.set_value(\"settings\",PropertyName,NewValue)
+	else:
+		NewValue = not SavedPropertyValue
+		print(NewValue)
+		
+		Config.set_value(\"settings\",PropertyName,NewValue)
+	
+	var SettingsButton:Button = get_node_or_null(PropertyName)
+	
+	if SettingsButton:
+		if NewValue == true:
+			SettingsButton.add_color_override(\"font_color\",TrueColor)
+			SettingsButton.add_color_override(\"font_color_hover\",TrueColor)
+			SettingsButton.add_color_override(\"font_color_pressed\",TrueColor)
+		else:
+			SettingsButton.add_color_override(\"font_color\",FalseColor)
+			SettingsButton.add_color_override(\"font_color_hover\",FalseColor)
+			SettingsButton.add_color_override(\"font_color_pressed\",FalseColor)
+	
+	Config.save(DataPath)
+	
+	while Config.save(DataPath) != OK:
+		pass
+
+func _ready():
+	Config.load(DataPath)
+	
+	for Child in get_children():
+		if Child == $Tween or not DefaultSettings[Child.name]:
+			continue
+			
+		var PropertyName = Child.name
+		var SavedPropertyValue = Config.get_value(\"settings\",PropertyName)
+			
+		if SavedPropertyValue == null:
+			print(\"not found saved settings for \" + PropertyName)
+				
+			Config.set_value(\"settings\",PropertyName,DefaultSettings[PropertyName])
+		
+	while Config.save(DataPath) != OK:
+		pass
+	
+	for Children in get_children():
+		if Children == $Tween or not DefaultSettings[Children.name]:
+			return
+		
+		var Property = Config.get_value(\"settings\",Children.name)
+		
+		if Property == null:
+			Property = DefaultSettings[Children.name]
+			
+		print(Children.name + \" \" + str(Property))
+			
+		if typeof(Property) == TYPE_BOOL:
+			if Property == true:
+				Children.add_color_override(\"font_color\",TrueColor)
+				Children.add_color_override(\"font_color_hover\",TrueColor)
+			else:
+				Children.add_color_override(\"font_color\",FalseColor)
+				Children.add_color_override(\"font_color_hover\",FalseColor)
+			
+			Children.connect(\"button_down\", self, \"SaveBoolSettings\", [Children.name])
+
+func _process(delta):
+	pass
+"
+
+[sub_resource type="GDScript" id=31]
+resource_name = "CameraShakeButton"
+script/source = "extends Button
+
+onready var HoverTween = $HoverTween
+onready var tween = $Tween
+onready var HoverSound = $Hover
+
+var Clicked = false
+
+onready var OriginalPosition = self.rect_position
+
+func _ready():
+	connect(\"mouse_entered\",self,\"_on_LevelButton_mouse_entered\")
+	connect(\"mouse_exited\",self,\"_on_LevelButton_mouse_exited\")
+
+func _process(delta):
+	pass
+
+func _on_LevelButton_mouse_entered():
+	HoverTween.remove_all()
+	
+	HoverTween.interpolate_property(
+		self,
+		\"rect_position\",
+		OriginalPosition,
+		OriginalPosition - Vector2(0,10),
+		.1,
+		Tween.TRANS_QUAD,
+		Tween.EASE_IN_OUT
+	)
+
+	HoverTween.start()
+	
+	HoverSound.play()
+
+func _on_LevelButton_mouse_exited():
+	HoverTween.remove_all()
+	
+	HoverTween.interpolate_property(
+		self,
+		\"rect_position\",
+		OriginalPosition,
+		OriginalPosition + Vector2(0,10),
+		.1,
+		Tween.TRANS_QUAD,
+		Tween.EASE_IN_OUT
+	)
+
+	HoverTween.start()
+"
+
+[sub_resource type="GDScript" id=32]
+resource_name = "BloomButton"
+script/source = "extends Button
+
+onready var HoverTween = $HoverTween
+onready var tween = $Tween
+onready var HoverSound = $Hover
+
+var Clicked = false
+
+onready var OriginalPosition = self.rect_position
+
+func _ready():
+	connect(\"mouse_entered\",self,\"_on_LevelButton_mouse_entered\")
+	connect(\"mouse_exited\",self,\"_on_LevelButton_mouse_exited\")
+
+func _process(delta):
+	pass
+
+func _on_LevelButton_mouse_entered():
+	HoverTween.remove_all()
+	
+	HoverTween.interpolate_property(
+		self,
+		\"rect_position\",
+		OriginalPosition,
+		OriginalPosition - Vector2(0,10),
+		.1,
+		Tween.TRANS_QUAD,
+		Tween.EASE_IN_OUT
+	)
+
+	HoverTween.start()
+	
+	HoverSound.play()
+
+func _on_LevelButton_mouse_exited():
+	HoverTween.remove_all()
+	
+	HoverTween.interpolate_property(
+		self,
+		\"rect_position\",
+		OriginalPosition,
+		OriginalPosition + Vector2(0,10),
+		.1,
+		Tween.TRANS_QUAD,
+		Tween.EASE_IN_OUT
+	)
+
+	HoverTween.start()
+"
+
+[sub_resource type="StyleBoxFlat" id=8]
+bg_color = Color( 1, 0, 0, 1 )
+
+[sub_resource type="Theme" id=9]
+PanelContainer/styles/panel = SubResource( 8 )
+
+[sub_resource type="StyleBoxFlat" id=12]
+bg_color = Color( 1, 0, 0, 1 )
+shadow_color = Color( 1, 0, 0, 0.6 )
+
+[sub_resource type="DynamicFont" id=13]
+resource_local_to_scene = true
+size = 50
+outline_size = 2
+outline_color = Color( 0.258824, 0.0941176, 0.12549, 1 )
+use_filter = true
+font_data = ExtResource( 3 )
+
+[sub_resource type="Theme" id=14]
+resource_local_to_scene = true
+default_font = SubResource( 13 )
+PanelContainer/styles/panel = SubResource( 12 )
+
+[sub_resource type="StyleBoxFlat" id=15]
+resource_local_to_scene = true
+bg_color = Color( 0.729412, 0.121569, 0.2, 1 )
+border_color = Color( 0.568627, 0.0901961, 0.121569, 1 )
+expand_margin_left = 10.0
+expand_margin_right = 10.0
+expand_margin_top = 10.0
+expand_margin_bottom = 10.0
+
+[sub_resource type="Shader" id=30]
+code = "shader_type canvas_item;
+render_mode unshaded;
+
+uniform float circle_size : hint_range(0.0, 1.05);
+uniform float screen_width;
+uniform float screen_height;
+
+void fragment() {
+	float ratio = screen_width / screen_height;
+	float dist = distance(vec2(0.5, 0.5), vec2(mix(0.5, UV.x, ratio), UV.y));
+	COLOR.a = step(circle_size, dist);
+}"
+
+[sub_resource type="ShaderMaterial" id=17]
+shader = SubResource( 30 )
+shader_param/circle_size = 0.0
+shader_param/screen_width = 1024.0
+shader_param/screen_height = 600.0
+
+[node name="MainMenu" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = SubResource( 24 )
+
+[node name="WorldEnvironment" parent="." instance=ExtResource( 8 )]
+
+[node name="Background" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color( 0.254902, 0.0431373, 0.0745098, 1 )
+
+[node name="Camera2D" type="Camera2D" parent="."]
+anchor_mode = 0
+
+[node name="GameTitle" type="Label" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.543
+anchor_bottom = 0.5
+margin_left = -494.0
+margin_top = -293.0
+margin_right = 474.96
+margin_bottom = -165.0
+rect_pivot_offset = Vector2( 512, 64 )
+theme = SubResource( 2 )
+custom_colors/font_color = Color( 0.803922, 0.364706, 0.403922, 1 )
+text = "SMASH N BLAST"
+align = 1
+valign = 1
+script = ExtResource( 5 )
+frequency = 1.0
+amplitude = 50.0
+rotationFrequency = 1.0
+rotationAmplitude = 50.0
+
+[node name="Buttons" type="VBoxContainer" parent="."]
+margin_left = 4.0
+margin_top = 419.0
+margin_right = 445.0
+margin_bottom = 692.0
+rect_scale = Vector2( 1.08593, 1.08593 )
+alignment = 1
+
+[node name="Play" type="Button" parent="Buttons"]
+margin_top = 45.0
+margin_right = 441.0
+margin_bottom = 134.0
+mouse_default_cursor_shape = 2
+theme = SubResource( 4 )
+text = "PLAY"
+flat = true
+icon_align = 1
+script = ExtResource( 7 )
+Selection = NodePath("../../GamemodeSelection")
+
+[node name="Click" type="AudioStreamPlayer2D" parent="Buttons/Play"]
+position = Vector2( -3.68348, -430.844 )
+scale = Vector2( 0.92087, 0.92087 )
+stream = ExtResource( 10 )
+
+[node name="Settings" type="Button" parent="Buttons"]
+margin_top = 138.0
+margin_right = 441.0
+margin_bottom = 227.0
+mouse_default_cursor_shape = 2
+theme = SubResource( 4 )
+text = "SETTINGS"
+flat = true
+icon_align = 1
+script = ExtResource( 7 )
+Selection = NodePath("../../Settings")
+
+[node name="Click" type="AudioStreamPlayer2D" parent="Buttons/Settings"]
+position = Vector2( -3.68348, -523.844 )
+scale = Vector2( 0.92087, 0.92087 )
+stream = ExtResource( 10 )
+
+[node name="GamemodeSelection" type="HBoxContainer" parent="."]
+visible = false
+margin_left = 144.0
+margin_top = 313.0
+margin_right = 1150.0
+margin_bottom = 402.0
+custom_constants/separation = 100
+
+[node name="Story Mode" type="Button" parent="GamemodeSelection"]
+margin_right = 404.0
+margin_bottom = 89.0
+mouse_default_cursor_shape = 2
+theme = SubResource( 4 )
+custom_colors/font_color = Color( 0.803922, 0.364706, 0.403922, 1 )
+text = "STORY MODE"
+flat = true
+icon_align = 1
+script = SubResource( 26 )
+
+[node name="Tween" type="Tween" parent="GamemodeSelection/Story Mode"]
+
+[node name="HoverTween" type="Tween" parent="GamemodeSelection/Story Mode"]
+
+[node name="Hover" type="AudioStreamPlayer" parent="GamemodeSelection/Story Mode"]
+stream = ExtResource( 9 )
+
+[node name="Click" type="AudioStreamPlayer2D" parent="GamemodeSelection/Story Mode"]
+position = Vector2( -144, -313 )
+stream = ExtResource( 10 )
+
+[node name="Survival Mode" type="Button" parent="GamemodeSelection"]
+margin_left = 504.0
+margin_right = 1006.0
+margin_bottom = 89.0
+mouse_default_cursor_shape = 2
+theme = SubResource( 4 )
+custom_colors/font_color = Color( 0.803922, 0.364706, 0.403922, 1 )
+text = "SURVIVAL MODE"
+flat = true
+icon_align = 1
+script = ExtResource( 6 )
+TargetSceneName = "Endless"
+
+[node name="HighScore" type="Label" parent="GamemodeSelection/Survival Mode"]
+margin_left = 13.0
+margin_top = 93.0
+margin_right = 425.0
+margin_bottom = 162.0
+rect_scale = Vector2( 0.799999, 0.799999 )
+theme = SubResource( 27 )
+text = "HIGH SCORE: 0"
+script = SubResource( 29 )
+
+[node name="Tween" type="Tween" parent="GamemodeSelection/Survival Mode"]
+
+[node name="HoverTween" type="Tween" parent="GamemodeSelection/Survival Mode"]
+
+[node name="Hover" type="AudioStreamPlayer" parent="GamemodeSelection/Survival Mode"]
+stream = ExtResource( 9 )
+
+[node name="Click" type="AudioStreamPlayer2D" parent="GamemodeSelection/Survival Mode"]
+position = Vector2( -648, -313 )
+stream = ExtResource( 10 )
+
+[node name="Tween" type="Tween" parent="GamemodeSelection"]
+
+[node name="Settings" type="VBoxContainer" parent="."]
+visible = false
+margin_left = 704.0
+margin_top = 486.0
+margin_right = 1143.0
+margin_bottom = 668.0
+script = SubResource( 33 )
+
+[node name="CameraShake" type="Button" parent="Settings"]
+margin_right = 439.0
+margin_bottom = 89.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme = SubResource( 4 )
+custom_colors/font_color = Color( 0.509804, 0.803922, 0.364706, 1 )
+custom_colors/font_color_hover = Color( 0.509804, 0.803922, 0.364706, 1 )
+custom_colors/font_color_pressed = Color( 0.509804, 0.803922, 0.364706, 1 )
+enabled_focus_mode = 0
+text = "Camera Shake"
+flat = true
+icon_align = 1
+script = SubResource( 31 )
+
+[node name="Tween" type="Tween" parent="Settings/CameraShake"]
+
+[node name="HoverTween" type="Tween" parent="Settings/CameraShake"]
+
+[node name="Hover" type="AudioStreamPlayer" parent="Settings/CameraShake"]
+stream = ExtResource( 9 )
+
+[node name="Click" type="AudioStreamPlayer2D" parent="Settings/CameraShake"]
+position = Vector2( -704, -486 )
+stream = ExtResource( 10 )
+
+[node name="Bloom" type="Button" parent="Settings"]
+margin_top = 93.0
+margin_right = 439.0
+margin_bottom = 182.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme = SubResource( 4 )
+custom_colors/font_color = Color( 0.803922, 0.364706, 0.403922, 1 )
+custom_colors/font_color_hover = Color( 0.803922, 0.364706, 0.403922, 1 )
+custom_colors/font_color_pressed = Color( 0.803922, 0.364706, 0.403922, 1 )
+enabled_focus_mode = 0
+text = "Bloom"
+flat = true
+icon_align = 1
+script = SubResource( 32 )
+
+[node name="Tween" type="Tween" parent="Settings/Bloom"]
+
+[node name="HoverTween" type="Tween" parent="Settings/Bloom"]
+
+[node name="Hover" type="AudioStreamPlayer" parent="Settings/Bloom"]
+stream = ExtResource( 9 )
+
+[node name="Click" type="AudioStreamPlayer2D" parent="Settings/Bloom"]
+position = Vector2( -704, -579 )
+stream = ExtResource( 10 )
+
+[node name="Tween" type="Tween" parent="Settings"]
+
+[node name="LevelSelection" type="ScrollContainer" parent="."]
+visible = false
+margin_left = 497.0
+margin_top = 217.0
+margin_right = 1146.0
+margin_bottom = 651.0
+
+[node name="Control" type="Control" parent="LevelSelection"]
+theme = SubResource( 9 )
+
+[node name="VBoxContainer" type="VBoxContainer" parent="LevelSelection/Control"]
+margin_left = 69.0
+margin_top = 60.0
+margin_right = 569.0
+margin_bottom = 160.0
+custom_constants/separation = 20
+
+[node name="HBoxContainer" type="HBoxContainer" parent="LevelSelection/Control/VBoxContainer"]
+margin_right = 500.0
+margin_bottom = 69.0
+size_flags_stretch_ratio = 0.0
+custom_constants/separation = 50
+
+[node name="LevelButton2" parent="LevelSelection/Control/VBoxContainer/HBoxContainer" instance=ExtResource( 4 )]
+margin_left = 0.0
+margin_right = 225.0
+margin_bottom = 69.0
+theme = SubResource( 14 )
+custom_styles/hover = SubResource( 15 )
+custom_styles/pressed = SubResource( 15 )
+custom_styles/focus = SubResource( 15 )
+custom_styles/disabled = SubResource( 15 )
+custom_styles/normal = SubResource( 15 )
+
+[node name="LoadingScreen" type="ColorRect" parent="."]
+visible = false
+material = SubResource( 17 )
+anchor_right = 1.0
+anchor_bottom = 1.0
+margin_left = -1276.0
+margin_right = -1276.0
+color = Color( 0.615686, 0.0627451, 0.145098, 1 )
+
+[node name="Tween" type="Tween" parent="LoadingScreen"]

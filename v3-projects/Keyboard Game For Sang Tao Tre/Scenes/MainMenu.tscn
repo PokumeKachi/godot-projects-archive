@@ -1,0 +1,1826 @@
+[gd_scene load_steps=42 format=2]
+
+[ext_resource path="res://Assets/WorldEnvironment.tscn" type="PackedScene" id=1]
+[ext_resource path="res://Fonts/OpenSans-Bold.ttf" type="DynamicFontData" id=2]
+[ext_resource path="res://Fonts/OpenSans.ttf" type="DynamicFontData" id=3]
+[ext_resource path="res://Assets/Sounds/UIHover.wav" type="AudioStream" id=4]
+[ext_resource path="res://Assets/Sounds/UIClick.wav" type="AudioStream" id=5]
+[ext_resource path="res://Sprites/Help.png" type="Texture" id=6]
+[ext_resource path="res://Sprites/Arrow.png" type="Texture" id=7]
+[ext_resource path="res://Scenes/UI/CreditsMenu.tscn" type="PackedScene" id=8]
+[ext_resource path="res://Scenes/UI/HelpMenu.tscn" type="PackedScene" id=9]
+[ext_resource path="res://Assets/Sounds/MainMenuClick.wav" type="AudioStream" id=10]
+[ext_resource path="res://Assets/Sounds/MainMenuSwing2.wav" type="AudioStream" id=11]
+[ext_resource path="res://Assets/Sounds/MainMenuSwing1.wav" type="AudioStream" id=12]
+
+[sub_resource type="GDScript" id=15]
+resource_name = "MainMenuInit"
+script/source = "extends Control
+
+export var Mode = \"Key\"
+
+onready var SFX = get_node(\"SFX\")
+onready var _Camera = get_node(\"Camera\")
+onready var CameraTween = _Camera.get_node(\"Tween\")
+
+var DelayTime = .9
+
+func _ready():
+	ProjectSettings.set(\"Speed\",1)
+	ProjectSettings.set(\"Duration\",5)
+	ProjectSettings.set(\"Keys\",[])
+	
+	yield(CameraTween,\"tween_started\")
+	#yield(_Camera,\"Loaded\")
+	
+	SFX.get_node(\"Swing2\").play()
+	
+	yield(get_tree().create_timer(DelayTime),\"timeout\")
+	
+	SFX.get_node(\"Swing2\").play()
+	
+	yield(get_tree().create_timer(2 - DelayTime),\"timeout\")
+	
+	SFX.get_node(\"Click\").play()
+"
+
+[sub_resource type="DynamicFont" id=1]
+size = 64
+outline_size = 2
+outline_color = Color( 0, 0, 0, 1 )
+use_filter = true
+font_data = ExtResource( 2 )
+
+[sub_resource type="Theme" id=2]
+default_font = SubResource( 1 )
+
+[sub_resource type="StyleBoxEmpty" id=3]
+
+[sub_resource type="StyleBoxFlat" id=5]
+bg_color = Color( 0, 0, 0, 1 )
+corner_detail = 4
+
+[sub_resource type="GDScript" id=4]
+resource_name = "ModeSwitchButtonScript"
+script/source = "extends Button
+
+onready var ClickEffect = $ClickEffect
+
+onready var Main = get_parent()
+
+onready var Menus = {
+	\"Key\" : Main.get_node(\"KeyTestMenu\"),
+	\"Word\" : Main.get_node(\"WordTestMenu\")
+}
+
+onready var DefaultY = Menus.Key.rect_position.y
+
+onready var _Tween = $Tween
+
+onready var OriginalPosition = rect_position
+
+onready var Sounds = {
+	\"UIHover\" : get_parent().get_node(\"UIHover\"),
+	\"UIClick\" : get_parent().get_node(\"UIClick\"),
+}
+
+func OnHover(IsHoveringStart):
+	if IsHoveringStart:
+		_Tween.remove(self,\"rect_position\")
+		
+		_Tween.interpolate_property(
+			self,\"rect_position\",
+			rect_position,OriginalPosition - Vector2(0,10),
+			.1,
+			Tween.TRANS_SINE,Tween.EASE_OUT
+		)
+		
+		_Tween.start()
+		
+		Sounds.UIHover.play()
+	else:
+		_Tween.remove(self,\"rect_position\")
+		
+		_Tween.interpolate_property(
+			self,\"rect_position\",
+			rect_position,OriginalPosition,
+			.1,
+			Tween.TRANS_QUAD,Tween.EASE_IN
+		)
+		
+		_Tween.start()
+
+var CurrentMode = \"Key\"
+
+func OnClick():
+	_Tween.remove(Menus.Key,\"rect_position\")
+	_Tween.remove(Menus.Word,\"rect_position\")
+	
+	if CurrentMode == \"Key\":
+		CurrentMode = \"Word\"
+		
+		_Tween.interpolate_property(
+			Menus.Word,\"rect_position\",
+			Menus.Word.rect_position, Vector2(0,DefaultY),
+			.6,
+			Tween.TRANS_BACK,Tween.EASE_OUT
+		)
+		
+		_Tween.interpolate_property(
+			Menus.Key,\"rect_position\",
+			Menus.Key.rect_position, Vector2(-1024,DefaultY),
+			.3,
+			Tween.TRANS_CUBIC,Tween.EASE_IN
+		)
+	elif CurrentMode == \"Word\":
+		CurrentMode = \"Key\"
+		
+		_Tween.interpolate_property(
+			Menus.Key,\"rect_position\",
+			Menus.Key.rect_position, Vector2(0,DefaultY),
+			.6,
+			Tween.TRANS_BACK,Tween.EASE_OUT
+		)
+		
+		_Tween.interpolate_property(
+			Menus.Word,\"rect_position\",
+			Menus.Word.rect_position, Vector2(1024,DefaultY),
+			.3,
+			Tween.TRANS_CUBIC,Tween.EASE_IN
+		)
+	
+	_Tween.start()
+	
+	text = CurrentMode + \" Test\"
+	Main.set(\"Mode\",CurrentMode)
+	
+	Sounds.UIClick.play()
+	
+	var Effect = ClickEffect.duplicate()
+	add_child(Effect)
+	Effect.restart()
+	
+	yield(get_tree().create_timer(1),\"timeout\")
+	
+	Effect.queue_free()
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	
+	connect(\"button_down\",self,\"OnClick\")
+"
+
+[sub_resource type="Curve" id=21]
+max_value = 5.0
+_data = [ Vector2( 0, 0 ), 0.0, 18.4507, 0, 0, Vector2( 1, 0 ), -20.4214, 0.0, 0, 0 ]
+
+[sub_resource type="CurveTexture" id=22]
+curve = SubResource( 21 )
+
+[sub_resource type="ParticlesMaterial" id=20]
+emission_shape = 2
+emission_box_extents = Vector3( 112, 22, 0 )
+flag_disable_z = true
+direction = Vector3( 0, -1, 0 )
+spread = 180.0
+gravity = Vector3( 0, 0, 0 )
+initial_velocity = 300.0
+orbit_velocity = 0.0
+orbit_velocity_random = 0.0
+linear_accel = -100.0
+damping = 100.0
+scale_curve = SubResource( 22 )
+
+[sub_resource type="GDScript" id=10]
+resource_name = "StartButtonScript"
+script/source = "extends Button
+
+onready var _Tween = $Tween
+
+onready var OriginalPosition = rect_position
+
+onready var Sounds = {
+	\"UIHover\" : get_parent().get_node(\"UIHover\"),
+	\"UIClick\" : get_parent().get_node(\"UIClick\"),
+}
+
+func OnHover(IsHoveringStart):
+	if IsHoveringStart:
+		_Tween.remove(self,\"rect_position\")
+		
+		_Tween.interpolate_property(
+			self,\"rect_position\",
+			rect_position,OriginalPosition - Vector2(0,10),
+			.1,
+			Tween.TRANS_SINE,Tween.EASE_OUT
+		)
+		
+		_Tween.start()
+		
+		Sounds.UIHover.play()
+	else:
+		_Tween.remove(self,\"rect_position\")
+		
+		_Tween.interpolate_property(
+			self,\"rect_position\",
+			rect_position,OriginalPosition,
+			.1,
+			Tween.TRANS_QUAD,Tween.EASE_IN
+		)
+		
+		_Tween.start()
+
+func OnClick():
+	var Main = get_parent()
+	
+	var Mode = Main.get(\"Mode\")
+	
+	if not Mode:
+		Mode = \"Key\"
+		
+	if Mode == \"Key\":
+		get_tree().change_scene(\"res://Scenes/MainLevel.tscn\")
+	if Mode == \"Word\":
+		get_tree().change_scene(\"res://Scenes/MainLevelWordsVer.tscn\")
+		
+	Sounds.UIClick.play()
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	
+	connect(\"button_down\",self,\"OnClick\")
+"
+
+[sub_resource type="DynamicFont" id=6]
+size = 50
+outline_color = Color( 0, 0.929412, 1, 1 )
+use_filter = true
+font_data = ExtResource( 3 )
+
+[sub_resource type="Theme" id=7]
+default_font = SubResource( 6 )
+
+[sub_resource type="StyleBoxEmpty" id=8]
+
+[sub_resource type="GDScript" id=9]
+resource_name = "KeyboardButtonScript"
+script/source = "extends Button
+
+onready var Key = text
+
+func OnClick():
+	var Keys = ProjectSettings.get(\"Keys\")
+	
+	if not Keys:
+		Keys = []
+	
+	if Keys.find(Key) == -1:
+		add_color_override(\"font_color\",Color(0.0,1.0,0.0))
+		add_color_override(\"font_color_hover\",Color(0.0,1.0,0.0))
+		add_color_override(\"font_color_pressed\",Color(0.0,1.0,0.0))
+		
+		Keys.push_back(Key)
+		ProjectSettings.set(\"Keys\",Keys)
+	else:
+		add_color_override(\"font_color\",Color(1.0,0.0,0.0))
+		add_color_override(\"font_color_hover\",Color(1.0,0.0,0.0))
+		add_color_override(\"font_color_pressed\",Color(1.0,0.0,0.0))
+		
+		Keys.erase(Key)
+		ProjectSettings.set(\"Keys\",Keys)
+
+func _ready():
+	connect(\"button_down\",self,\"OnClick\")
+"
+
+[sub_resource type="DynamicFont" id=11]
+size = 32
+outline_color = Color( 0, 0, 0, 1 )
+font_data = ExtResource( 2 )
+
+[sub_resource type="Theme" id=12]
+default_font = SubResource( 11 )
+
+[sub_resource type="StyleBoxEmpty" id=13]
+
+[sub_resource type="GDScript" id=14]
+resource_name = "SpeedButtonScript"
+script/source = "extends Button
+
+var CurrentSpeed = 1
+export var MaxSpeed = 10
+
+onready var _Tween = $Tween
+
+onready var OriginalPosition = rect_position
+
+onready var Sounds = {
+	\"UIHover\" : get_parent().get_parent().get_node(\"UIHover\"),
+	\"UIClick\" : get_parent().get_parent().get_node(\"UIClick\"),
+}
+
+func OnHover(IsHoveringStart):
+	if IsHoveringStart:
+		_Tween.remove(self,\"rect_position\")
+		
+		_Tween.interpolate_property(
+			self,\"rect_position\",
+			rect_position,OriginalPosition - Vector2(0,5),
+			.1,
+			Tween.TRANS_SINE,Tween.EASE_OUT
+		)
+		
+		_Tween.start()
+		
+		Sounds.UIHover.play()
+	else:
+		_Tween.remove(self,\"rect_position\")
+		
+		_Tween.interpolate_property(
+			self,\"rect_position\",
+			rect_position,OriginalPosition,
+			.1,
+			Tween.TRANS_QUAD,Tween.EASE_IN
+		)
+		
+		_Tween.start()
+
+func OnClick():
+	CurrentSpeed += 1
+	
+	if CurrentSpeed > MaxSpeed:
+		CurrentSpeed = 1
+		
+	text = \"Speed: \" + str(CurrentSpeed)
+	
+	ProjectSettings.set(\"Speed\",CurrentSpeed)
+	
+	Sounds.UIClick.play()
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	
+	connect(\"button_down\",self,\"OnClick\")
+"
+
+[sub_resource type="GDScript" id=29]
+resource_name = "FrequencyButtonScript"
+script/source = "extends Button
+
+var CurrentFrequency = 1
+export var MaxFrequency = 10
+
+onready var _Tween = $Tween
+
+onready var OriginalPosition = rect_position
+
+onready var Sounds = {
+	\"UIHover\" : get_parent().get_parent().get_node(\"UIHover\"),
+	\"UIClick\" : get_parent().get_parent().get_node(\"UIClick\"),
+}
+
+func OnHover(IsHoveringStart):
+	if IsHoveringStart:
+		_Tween.remove(self,\"rect_position\")
+		
+		_Tween.interpolate_property(
+			self,\"rect_position\",
+			rect_position,OriginalPosition - Vector2(0,5),
+			.1,
+			Tween.TRANS_SINE,Tween.EASE_OUT
+		)
+		
+		_Tween.start()
+		
+		Sounds.UIHover.play()
+	else:
+		_Tween.remove(self,\"rect_position\")
+		
+		_Tween.interpolate_property(
+			self,\"rect_position\",
+			rect_position,OriginalPosition,
+			.1,
+			Tween.TRANS_QUAD,Tween.EASE_IN
+		)
+		
+		_Tween.start()
+
+func OnClick():
+	CurrentFrequency += 1
+	
+	if CurrentFrequency > MaxFrequency:
+		CurrentFrequency = 1
+		
+	text = \"Frequency: \" + str(CurrentFrequency)
+	
+	ProjectSettings.set(\"Frequency\",CurrentFrequency)
+	
+	Sounds.UIClick.play()
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	
+	connect(\"button_down\",self,\"OnClick\")
+"
+
+[sub_resource type="DynamicFont" id=16]
+size = 80
+outline_color = Color( 1, 0, 0, 1 )
+font_data = ExtResource( 2 )
+
+[sub_resource type="Theme" id=17]
+default_font = SubResource( 16 )
+
+[sub_resource type="GDScript" id=18]
+resource_name = "DurationButtonScript"
+script/source = "extends Button
+
+onready var _Tween = $Tween
+
+onready var OriginalPosition = rect_position
+
+onready var Sounds = {
+	\"UIHover\" : get_parent().get_parent().get_node(\"UIHover\"),
+	\"UIClick\" : get_parent().get_parent().get_node(\"UIClick\"),
+}
+
+func OnHover(IsHoveringStart):
+	if IsHoveringStart:
+		_Tween.remove(self,\"rect_position\")
+		
+		_Tween.interpolate_property(
+			self,\"rect_position\",
+			rect_position,OriginalPosition - Vector2(0,10),
+			.1,
+			Tween.TRANS_SINE,Tween.EASE_OUT
+		)
+		
+		_Tween.start()
+		
+		Sounds.UIHover.play()
+	else:
+		_Tween.remove(self,\"rect_position\")
+		
+		_Tween.interpolate_property(
+			self,\"rect_position\",
+			rect_position,OriginalPosition,
+			.1,
+			Tween.TRANS_QUAD,Tween.EASE_IN
+		)
+		
+		_Tween.start()
+
+var CurrentDuration = 5
+export var MaxDuration = 60
+
+func OnClick():
+	CurrentDuration += 5
+	
+	if CurrentDuration > MaxDuration:
+		CurrentDuration = 5
+		
+	text = \"Duration: \" + str(CurrentDuration)
+	
+	ProjectSettings.set(\"Duration\",CurrentDuration)
+	
+	Sounds.UIClick.play()
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	
+	connect(\"button_down\",self,\"OnClick\")
+"
+
+[sub_resource type="GDScript" id=19]
+resource_name = "MainMenuCameraScript"
+script/source = "extends Camera2D
+
+export onready var OriginalPosition:Vector2 = global_position
+
+export onready var OriginalZoom = Vector2(0.4,0.5)
+
+#onready var _Tween = $Tween
+
+signal Loaded
+
+func OnLoaded():
+	var _Tween = $Tween
+	
+	_Tween.interpolate_property(
+		self,\"OriginalPosition\",
+		self.OriginalPosition,Vector2(512,300),
+		1,
+		Tween.TRANS_BACK,Tween.EASE_OUT_IN
+	)
+	
+	_Tween.interpolate_property(
+		self,\"OriginalZoom\",
+		self.OriginalZoom,Vector2(1,1),
+		2,
+		Tween.TRANS_BACK,Tween.EASE_IN_OUT
+	)
+	
+	_Tween.start()
+	emit_signal(\"Loaded\")
+
+func _ready():
+	yield(get_tree().create_timer(.3),\"timeout\")
+	call_deferred(\"OnLoaded\")
+
+var ElapsedTime = 0
+
+func _process(delta):
+	ElapsedTime += delta
+	
+	delta = delta * 60
+	
+	zoom = lerp(zoom,OriginalZoom
+	+ Vector2(
+		cos(ElapsedTime * 2)/200,
+		cos(ElapsedTime * 3)/200
+	)
+	,.1 * delta
+	)
+	
+	global_position = lerp(global_position,OriginalPosition# + Vector2(
+		#cos(ElapsedTime) * 7,
+		#sin(ElapsedTime) * 3)
+	,.1 * delta)
+		
+	rotation_degrees = cos(ElapsedTime)/2
+"
+
+[sub_resource type="GDScript" id=25]
+resource_name = "HelpButtonScript"
+script/source = "extends Button
+
+onready var _Tween = $Tween
+
+onready var Text = $Text
+onready var TextOriginalPosition = Text.rect_position
+
+func OnHover(IsHovering):
+	_Tween.remove(Text,\"rect_position\")
+	
+	if IsHovering:
+		_Tween.interpolate_property(
+			Text,\"rect_position\",
+			Text.rect_position,Vector2(-80,TextOriginalPosition.y),
+			.25,
+			Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+	else:
+		_Tween.interpolate_property(
+			Text,\"rect_position\",
+			Text.rect_position,TextOriginalPosition,
+			.25,
+			Tween.TRANS_SINE,Tween.EASE_IN
+		)
+	
+	_Tween.start()
+
+onready var _Camera = get_parent().get_node(\"Camera\")
+
+func OnClick():
+	get_parent().get_node(\"Help\").show()
+	
+	_Tween.interpolate_property(
+		_Camera,\"OriginalPosition\",
+		_Camera.OriginalPosition,Vector2(512,-300),
+		.3,
+		Tween.TRANS_BACK,Tween.EASE_OUT
+	)
+	
+	_Tween.start()
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	connect(\"button_down\",self,\"OnClick\")
+
+func _process(delta):
+	pass
+"
+
+[sub_resource type="DynamicFont" id=23]
+size = 100
+outline_size = 1
+outline_color = Color( 0.278431, 0.501961, 0.658824, 1 )
+extra_spacing_top = -25
+extra_spacing_bottom = -25
+font_data = ExtResource( 3 )
+
+[sub_resource type="Theme" id=24]
+default_font = SubResource( 23 )
+
+[sub_resource type="GDScript" id=27]
+resource_name = "CreditsButtonScript"
+script/source = "extends Button
+
+onready var _Tween = $Tween
+
+onready var Text = $Text
+onready var TextOriginalPosition = Text.rect_position
+
+func OnHover(IsHovering):
+	_Tween.remove(Text,\"rect_position\")
+	
+	if IsHovering:
+		_Tween.interpolate_property(
+			Text,\"rect_position\",
+			Text.rect_position,Vector2(95,TextOriginalPosition.y),
+			.25,
+			Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+	else:
+		_Tween.interpolate_property(
+			Text,\"rect_position\",
+			Text.rect_position,TextOriginalPosition,
+			.25,
+			Tween.TRANS_SINE,Tween.EASE_IN
+		)
+	
+	_Tween.start()
+
+onready var _Camera = get_parent().get_node(\"Camera\")
+
+func OnClick():
+	get_parent().get_node(\"Credits\").show()
+	
+	_Tween.interpolate_property(
+		_Camera,\"OriginalPosition\",
+		_Camera.OriginalPosition,Vector2(512,900),
+		.3,
+		Tween.TRANS_BACK,Tween.EASE_OUT
+	)
+	
+	_Tween.start()
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	connect(\"button_down\",self,\"OnClick\")
+
+func _process(delta):
+	pass
+"
+
+[sub_resource type="GDScript" id=26]
+resource_name = "DownButtonScript"
+script/source = "extends Button
+
+onready var _Tween = $Tween
+
+onready var Text = $Text
+onready var TextOriginalPosition = Text.rect_position
+
+func OnHover(IsHovering):
+	_Tween.remove(Text,\"rect_position\")
+	
+	if IsHovering:
+		_Tween.interpolate_property(
+			Text,\"rect_position\",
+			Text.rect_position,Vector2(180,TextOriginalPosition.y),
+			.25,
+			Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+	else:
+		_Tween.interpolate_property(
+			Text,\"rect_position\",
+			Text.rect_position,TextOriginalPosition,
+			.25,
+			Tween.TRANS_SINE,Tween.EASE_IN
+		)
+	
+	_Tween.start()
+
+onready var _Camera = get_parent().get_node(\"Camera\")
+
+func OnClick():
+	_Tween.interpolate_property(
+		_Camera,\"OriginalPosition\",
+		_Camera.OriginalPosition,Vector2(512,300),
+		.1,
+		Tween.TRANS_SINE,Tween.EASE_OUT
+	)
+	
+	_Tween.start()
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	connect(\"button_down\",self,\"OnClick\")
+
+func _process(delta):
+	pass
+"
+
+[sub_resource type="GDScript" id=28]
+resource_name = "UpButtonScript"
+script/source = "extends Button
+
+onready var _Tween = $Tween
+
+onready var Text = $Text
+onready var TextOriginalPosition = Text.rect_position
+
+func OnHover(IsHovering):
+	_Tween.remove(Text,\"rect_position\")
+	
+	if IsHovering:
+		_Tween.interpolate_property(
+			Text,\"rect_position\",
+			Text.rect_position,Vector2(95,TextOriginalPosition.y),
+			.25,
+			Tween.TRANS_QUAD,Tween.EASE_OUT
+		)
+	else:
+		_Tween.interpolate_property(
+			Text,\"rect_position\",
+			Text.rect_position,TextOriginalPosition,
+			.25,
+			Tween.TRANS_SINE,Tween.EASE_IN
+		)
+	
+	_Tween.start()
+
+onready var _Camera = get_parent().get_node(\"Camera\")
+
+func OnClick():
+	_Tween.interpolate_property(
+		_Camera,\"OriginalPosition\",
+		_Camera.OriginalPosition,Vector2(512,300),
+		.1,
+		Tween.TRANS_SINE,Tween.EASE_OUT
+	)
+	
+	_Tween.start()
+
+func _ready():
+	connect(\"mouse_entered\",self,\"OnHover\",[true])
+	connect(\"mouse_exited\",self,\"OnHover\",[false])
+	connect(\"button_down\",self,\"OnClick\")
+
+func _process(delta):
+	pass
+"
+
+[node name="MainMenu" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = SubResource( 15 )
+
+[node name="SFX" type="Node" parent="."]
+
+[node name="Swing2" type="AudioStreamPlayer" parent="SFX"]
+stream = ExtResource( 12 )
+
+[node name="Swing1" type="AudioStreamPlayer" parent="SFX"]
+stream = ExtResource( 11 )
+
+[node name="Click" type="AudioStreamPlayer" parent="SFX"]
+stream = ExtResource( 10 )
+pitch_scale = 0.5
+
+[node name="Background" type="ColorRect" parent="."]
+margin_left = -2683.0
+margin_top = -1658.0
+margin_right = 47317.0
+margin_bottom = 48342.0
+color = Color( 0, 0.027451, 0.196078, 1 )
+
+[node name="WorldEnvironment" parent="." instance=ExtResource( 1 )]
+
+[node name="CurrentMode" type="Button" parent="."]
+margin_left = 295.0
+margin_top = 500.0
+margin_right = 743.0
+margin_bottom = 588.0
+focus_mode = 0
+theme = SubResource( 2 )
+custom_colors/font_color_focus = Color( 1, 0.894118, 0.94902, 1 )
+custom_colors/font_color = Color( 1, 0.894118, 0.94902, 1 )
+custom_colors/font_color_hover = Color( 1, 0.894118, 0.94902, 1 )
+custom_colors/font_color_pressed = Color( 1, 0.894118, 0.94902, 1 )
+custom_styles/hover = SubResource( 3 )
+custom_styles/pressed = SubResource( 5 )
+custom_styles/focus = SubResource( 3 )
+custom_styles/normal = SubResource( 3 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "Key Test"
+icon_align = 1
+script = SubResource( 4 )
+
+[node name="Tween" type="Tween" parent="CurrentMode"]
+
+[node name="ClickEffect" type="Particles2D" parent="CurrentMode"]
+position = Vector2( 224, 44 )
+emitting = false
+amount = 100
+lifetime = 0.5
+one_shot = true
+explosiveness = 0.75
+process_material = SubResource( 20 )
+
+[node name="Start" type="Button" parent="."]
+margin_left = 295.0
+margin_right = 743.0
+margin_bottom = 88.0
+theme = SubResource( 2 )
+custom_colors/font_color_focus = Color( 0.898039, 0.305882, 0.815686, 1 )
+custom_colors/font_color = Color( 0.898039, 0.305882, 0.815686, 1 )
+custom_colors/font_color_hover = Color( 0.898039, 0.305882, 0.815686, 1 )
+custom_colors/font_color_pressed = Color( 0.898039, 0.305882, 0.815686, 1 )
+custom_styles/hover = SubResource( 3 )
+custom_styles/pressed = SubResource( 5 )
+custom_styles/focus = SubResource( 3 )
+custom_styles/normal = SubResource( 3 )
+action_mode = 0
+text = "START"
+icon_align = 1
+script = SubResource( 10 )
+
+[node name="Tween" type="Tween" parent="Start"]
+
+[node name="KeyTestMenu" type="Control" parent="."]
+margin_top = -50.0
+margin_right = 40.0
+margin_bottom = -10.0
+
+[node name="Keyboard" type="VBoxContainer" parent="KeyTestMenu"]
+margin_left = 269.0
+margin_top = 139.0
+margin_right = 934.0
+margin_bottom = 500.0
+rect_scale = Vector2( 0.8, 0.8 )
+alignment = 1
+
+[node name="KeyRow" type="HBoxContainer" parent="KeyTestMenu/Keyboard"]
+margin_right = 665.0
+margin_bottom = 69.0
+custom_constants/separation = 35
+alignment = 1
+
+[node name="Button" type="Button" parent="KeyTestMenu/Keyboard/KeyRow"]
+margin_left = 30.0
+margin_right = 59.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "1"
+script = SubResource( 9 )
+
+[node name="Button2" type="Button" parent="KeyTestMenu/Keyboard/KeyRow"]
+margin_left = 94.0
+margin_right = 123.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "2"
+script = SubResource( 9 )
+
+[node name="Button3" type="Button" parent="KeyTestMenu/Keyboard/KeyRow"]
+margin_left = 158.0
+margin_right = 187.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "3"
+script = SubResource( 9 )
+
+[node name="Button4" type="Button" parent="KeyTestMenu/Keyboard/KeyRow"]
+margin_left = 222.0
+margin_right = 251.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "4"
+script = SubResource( 9 )
+
+[node name="Button5" type="Button" parent="KeyTestMenu/Keyboard/KeyRow"]
+margin_left = 286.0
+margin_right = 315.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "5"
+script = SubResource( 9 )
+
+[node name="Button6" type="Button" parent="KeyTestMenu/Keyboard/KeyRow"]
+margin_left = 350.0
+margin_right = 379.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "6"
+script = SubResource( 9 )
+
+[node name="Button7" type="Button" parent="KeyTestMenu/Keyboard/KeyRow"]
+margin_left = 414.0
+margin_right = 443.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "7"
+script = SubResource( 9 )
+
+[node name="Button8" type="Button" parent="KeyTestMenu/Keyboard/KeyRow"]
+margin_left = 478.0
+margin_right = 507.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "8"
+script = SubResource( 9 )
+
+[node name="Button9" type="Button" parent="KeyTestMenu/Keyboard/KeyRow"]
+margin_left = 542.0
+margin_right = 571.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "9"
+script = SubResource( 9 )
+
+[node name="Button10" type="Button" parent="KeyTestMenu/Keyboard/KeyRow"]
+margin_left = 606.0
+margin_right = 635.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "0"
+script = SubResource( 9 )
+
+[node name="KeyRow2" type="HBoxContainer" parent="KeyTestMenu/Keyboard"]
+margin_top = 73.0
+margin_right = 665.0
+margin_bottom = 142.0
+custom_constants/separation = 30
+alignment = 1
+
+[node name="Button" type="Button" parent="KeyTestMenu/Keyboard/KeyRow2"]
+margin_left = 43.0
+margin_right = 81.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "Q"
+script = SubResource( 9 )
+
+[node name="Button2" type="Button" parent="KeyTestMenu/Keyboard/KeyRow2"]
+margin_left = 111.0
+margin_right = 156.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "W"
+script = SubResource( 9 )
+
+[node name="Button3" type="Button" parent="KeyTestMenu/Keyboard/KeyRow2"]
+margin_left = 186.0
+margin_right = 214.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "E"
+script = SubResource( 9 )
+
+[node name="Button4" type="Button" parent="KeyTestMenu/Keyboard/KeyRow2"]
+margin_left = 244.0
+margin_right = 274.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "R"
+script = SubResource( 9 )
+
+[node name="Button5" type="Button" parent="KeyTestMenu/Keyboard/KeyRow2"]
+margin_left = 304.0
+margin_right = 330.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "T"
+script = SubResource( 9 )
+
+[node name="Button6" type="Button" parent="KeyTestMenu/Keyboard/KeyRow2"]
+margin_left = 360.0
+margin_right = 386.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "Y"
+script = SubResource( 9 )
+
+[node name="Button7" type="Button" parent="KeyTestMenu/Keyboard/KeyRow2"]
+margin_left = 416.0
+margin_right = 452.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "U"
+script = SubResource( 9 )
+
+[node name="Button8" type="Button" parent="KeyTestMenu/Keyboard/KeyRow2"]
+margin_left = 482.0
+margin_right = 495.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "I"
+script = SubResource( 9 )
+
+[node name="Button9" type="Button" parent="KeyTestMenu/Keyboard/KeyRow2"]
+margin_left = 525.0
+margin_right = 563.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "O"
+script = SubResource( 9 )
+
+[node name="Button10" type="Button" parent="KeyTestMenu/Keyboard/KeyRow2"]
+margin_left = 593.0
+margin_right = 622.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "P"
+script = SubResource( 9 )
+
+[node name="KeyRow3" type="HBoxContainer" parent="KeyTestMenu/Keyboard"]
+margin_top = 146.0
+margin_right = 665.0
+margin_bottom = 215.0
+custom_constants/separation = 30
+alignment = 1
+
+[node name="Button" type="Button" parent="KeyTestMenu/Keyboard/KeyRow3"]
+margin_left = 84.0
+margin_right = 114.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "A"
+script = SubResource( 9 )
+
+[node name="Button2" type="Button" parent="KeyTestMenu/Keyboard/KeyRow3"]
+margin_left = 144.0
+margin_right = 171.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "S"
+script = SubResource( 9 )
+
+[node name="Button3" type="Button" parent="KeyTestMenu/Keyboard/KeyRow3"]
+margin_left = 201.0
+margin_right = 236.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "D"
+script = SubResource( 9 )
+
+[node name="Button4" type="Button" parent="KeyTestMenu/Keyboard/KeyRow3"]
+margin_left = 266.0
+margin_right = 291.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "F"
+script = SubResource( 9 )
+
+[node name="Button5" type="Button" parent="KeyTestMenu/Keyboard/KeyRow3"]
+margin_left = 321.0
+margin_right = 357.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "G"
+script = SubResource( 9 )
+
+[node name="Button6" type="Button" parent="KeyTestMenu/Keyboard/KeyRow3"]
+margin_left = 387.0
+margin_right = 423.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "H"
+script = SubResource( 9 )
+
+[node name="Button7" type="Button" parent="KeyTestMenu/Keyboard/KeyRow3"]
+margin_left = 453.0
+margin_right = 465.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "J"
+script = SubResource( 9 )
+
+[node name="Button8" type="Button" parent="KeyTestMenu/Keyboard/KeyRow3"]
+margin_left = 495.0
+margin_right = 524.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "K"
+script = SubResource( 9 )
+
+[node name="Button9" type="Button" parent="KeyTestMenu/Keyboard/KeyRow3"]
+margin_left = 554.0
+margin_right = 580.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "L"
+script = SubResource( 9 )
+
+[node name="KeyRow4" type="HBoxContainer" parent="KeyTestMenu/Keyboard"]
+margin_top = 219.0
+margin_right = 665.0
+margin_bottom = 288.0
+custom_constants/separation = 30
+alignment = 1
+
+[node name="Button" type="Button" parent="KeyTestMenu/Keyboard/KeyRow4"]
+margin_left = 129.0
+margin_right = 158.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "Z"
+script = SubResource( 9 )
+
+[node name="Button2" type="Button" parent="KeyTestMenu/Keyboard/KeyRow4"]
+margin_left = 188.0
+margin_right = 215.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "X"
+script = SubResource( 9 )
+
+[node name="Button3" type="Button" parent="KeyTestMenu/Keyboard/KeyRow4"]
+margin_left = 245.0
+margin_right = 276.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "C"
+script = SubResource( 9 )
+
+[node name="Button4" type="Button" parent="KeyTestMenu/Keyboard/KeyRow4"]
+margin_left = 306.0
+margin_right = 335.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "V"
+script = SubResource( 9 )
+
+[node name="Button5" type="Button" parent="KeyTestMenu/Keyboard/KeyRow4"]
+margin_left = 365.0
+margin_right = 396.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "B"
+script = SubResource( 9 )
+
+[node name="Button6" type="Button" parent="KeyTestMenu/Keyboard/KeyRow4"]
+margin_left = 426.0
+margin_right = 462.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "N"
+script = SubResource( 9 )
+
+[node name="Button7" type="Button" parent="KeyTestMenu/Keyboard/KeyRow4"]
+margin_left = 492.0
+margin_right = 535.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "M"
+script = SubResource( 9 )
+
+[node name="KeyRow5" type="HBoxContainer" parent="KeyTestMenu/Keyboard"]
+margin_top = 292.0
+margin_right = 665.0
+margin_bottom = 361.0
+custom_constants/separation = 50
+alignment = 1
+
+[node name="Button" type="Button" parent="KeyTestMenu/Keyboard/KeyRow5"]
+margin_left = 201.0
+margin_right = 279.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "Ctrl"
+script = SubResource( 9 )
+
+[node name="Button2" type="Button" parent="KeyTestMenu/Keyboard/KeyRow5"]
+margin_left = 329.0
+margin_right = 463.0
+margin_bottom = 69.0
+focus_mode = 0
+theme = SubResource( 7 )
+custom_colors/font_color = Color( 1, 0, 0, 1 )
+custom_colors/font_color_hover = Color( 1, 0, 0, 1 )
+custom_colors/font_color_pressed = Color( 1, 0, 0, 1 )
+custom_styles/hover = SubResource( 8 )
+custom_styles/pressed = SubResource( 8 )
+custom_styles/focus = SubResource( 8 )
+custom_styles/disabled = SubResource( 8 )
+custom_styles/normal = SubResource( 8 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "Space"
+script = SubResource( 9 )
+
+[node name="SpeedButton" type="Button" parent="KeyTestMenu"]
+margin_left = 453.0
+margin_top = 440.0
+margin_right = 584.0
+margin_bottom = 485.0
+focus_mode = 0
+theme = SubResource( 12 )
+custom_colors/font_color = Color( 0.623529, 0.270588, 0.690196, 1 )
+custom_colors/font_color_hover = Color( 0.623529, 0.270588, 0.690196, 1 )
+custom_colors/font_color_pressed = Color( 0.623529, 0.270588, 0.690196, 1 )
+custom_styles/hover = SubResource( 13 )
+custom_styles/pressed = SubResource( 5 )
+custom_styles/focus = SubResource( 13 )
+custom_styles/normal = SubResource( 13 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "Speed: 1"
+icon_align = 1
+script = SubResource( 14 )
+
+[node name="Tween" type="Tween" parent="KeyTestMenu/SpeedButton"]
+
+[node name="FrequencyButton" type="Button" parent="KeyTestMenu"]
+margin_left = 420.0
+margin_top = 490.0
+margin_right = 622.0
+margin_bottom = 535.0
+focus_mode = 0
+theme = SubResource( 12 )
+custom_colors/font_color = Color( 0.623529, 0.270588, 0.690196, 1 )
+custom_colors/font_color_hover = Color( 0.623529, 0.270588, 0.690196, 1 )
+custom_colors/font_color_pressed = Color( 0.623529, 0.270588, 0.690196, 1 )
+custom_styles/hover = SubResource( 13 )
+custom_styles/pressed = SubResource( 5 )
+custom_styles/focus = SubResource( 13 )
+custom_styles/normal = SubResource( 13 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "Frequency: 1"
+icon_align = 1
+script = SubResource( 29 )
+
+[node name="Tween" type="Tween" parent="KeyTestMenu/FrequencyButton"]
+
+[node name="WordTestMenu" type="Control" parent="."]
+margin_left = 1024.0
+margin_top = -50.0
+margin_right = 1064.0
+margin_bottom = -10.0
+
+[node name="DurationButton" type="Button" parent="WordTestMenu"]
+margin_left = 272.0
+margin_top = 272.0
+margin_right = 760.0
+margin_bottom = 382.0
+focus_mode = 0
+theme = SubResource( 17 )
+custom_colors/font_color = Color( 0.623529, 0.270588, 0.690196, 1 )
+custom_colors/font_color_hover = Color( 0.623529, 0.270588, 0.690196, 1 )
+custom_colors/font_color_pressed = Color( 0.623529, 0.270588, 0.690196, 1 )
+custom_styles/hover = SubResource( 13 )
+custom_styles/pressed = SubResource( 5 )
+custom_styles/focus = SubResource( 13 )
+custom_styles/normal = SubResource( 13 )
+action_mode = 0
+enabled_focus_mode = 0
+text = "Duration: 5s"
+icon_align = 1
+script = SubResource( 18 )
+
+[node name="Tween" type="Tween" parent="WordTestMenu/DurationButton"]
+
+[node name="UIHover" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 4 )
+
+[node name="UIClick" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 5 )
+
+[node name="Credits" parent="." instance=ExtResource( 8 )]
+visible = false
+margin_top = 600.0
+margin_bottom = 600.0
+
+[node name="Help" parent="." instance=ExtResource( 9 )]
+visible = false
+margin_top = -600.0
+margin_bottom = -600.0
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2( 512, -300 )
+rotating = true
+current = true
+zoom = Vector2( 0.5, 0.5 )
+script = SubResource( 19 )
+
+[node name="Tween" type="Tween" parent="Camera"]
+
+[node name="HelpButton" type="Button" parent="."]
+modulate = Color( 0.372549, 0.372549, 0.372549, 1 )
+margin_left = 924.0
+margin_right = 1024.0
+margin_bottom = 100.0
+focus_mode = 0
+action_mode = 0
+enabled_focus_mode = 0
+icon = ExtResource( 6 )
+flat = true
+icon_align = 1
+expand_icon = true
+script = SubResource( 25 )
+
+[node name="Text" type="Label" parent="HelpButton"]
+show_behind_parent = true
+margin_left = 9.0
+margin_top = 34.0
+margin_right = 246.0
+margin_bottom = 121.0
+rect_scale = Vector2( 0.35, 0.35 )
+theme = SubResource( 24 )
+custom_colors/font_color = Color( 0.803922, 0.92549, 0.772549, 1 )
+text = "HELP"
+
+[node name="Tween" type="Tween" parent="HelpButton"]
+
+[node name="CreditsButton" type="Button" parent="."]
+modulate = Color( 0.372549, 0.372549, 0.372549, 1 )
+margin_top = 500.0
+margin_right = 100.0
+margin_bottom = 600.0
+focus_mode = 0
+action_mode = 0
+enabled_focus_mode = 0
+icon = ExtResource( 6 )
+flat = true
+icon_align = 1
+expand_icon = true
+script = SubResource( 27 )
+
+[node name="Text" type="Label" parent="CreditsButton"]
+show_behind_parent = true
+margin_left = 9.0
+margin_top = 20.0
+margin_right = 246.0
+margin_bottom = 197.0
+rect_scale = Vector2( 0.35, 0.35 )
+theme = SubResource( 24 )
+custom_colors/font_color = Color( 0.803922, 0.92549, 0.772549, 1 )
+text = "CRE
+DITS"
+
+[node name="Tween" type="Tween" parent="CreditsButton"]
+
+[node name="DownButton" type="Button" parent="."]
+modulate = Color( 0.372549, 0.372549, 0.372549, 1 )
+margin_left = 1024.0
+margin_right = 1124.0
+margin_bottom = 100.0
+rect_rotation = 180.0
+focus_mode = 0
+action_mode = 0
+enabled_focus_mode = 0
+icon = ExtResource( 7 )
+flat = true
+icon_align = 1
+expand_icon = true
+script = SubResource( 26 )
+
+[node name="Text" type="Label" parent="DownButton"]
+show_behind_parent = true
+margin_left = 93.0
+margin_top = 66.0
+margin_right = 336.0
+margin_bottom = 153.0
+rect_rotation = 180.0
+rect_scale = Vector2( 0.35, 0.35 )
+theme = SubResource( 24 )
+custom_colors/font_color = Color( 0.803922, 0.92549, 0.772549, 1 )
+text = "BACK"
+
+[node name="Tween" type="Tween" parent="DownButton"]
+
+[node name="UpButton" type="Button" parent="."]
+modulate = Color( 0.372549, 0.372549, 0.372549, 1 )
+margin_top = 600.0
+margin_right = 100.0
+margin_bottom = 700.0
+focus_mode = 0
+action_mode = 0
+enabled_focus_mode = 0
+icon = ExtResource( 7 )
+flat = true
+icon_align = 1
+expand_icon = true
+script = SubResource( 28 )
+
+[node name="Text" type="Label" parent="UpButton"]
+show_behind_parent = true
+margin_left = 8.0
+margin_top = 35.0
+margin_right = 251.0
+margin_bottom = 122.0
+rect_scale = Vector2( 0.35, 0.35 )
+theme = SubResource( 24 )
+custom_colors/font_color = Color( 0.803922, 0.92549, 0.772549, 1 )
+text = "BACK"
+
+[node name="Tween" type="Tween" parent="UpButton"]

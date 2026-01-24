@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/Bruh2.mp3-8178b04103066c9c168ab3e196adf733.mp3str"
+
+[deps]
+
+source_file="res://Assets/Sounds/Bruh2.mp3"
+dest_files=[ "res://.import/Bruh2.mp3-8178b04103066c9c168ab3e196adf733.mp3str" ]
+
+[params]
+
+loop=true
+loop_offset=0

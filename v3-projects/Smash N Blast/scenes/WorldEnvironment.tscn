@@ -1,0 +1,56 @@
+[gd_scene load_steps=3 format=2]
+
+[sub_resource type="Environment" id=1]
+background_mode = 4
+background_energy = 0.0
+fog_depth_begin = 0.0
+fog_depth_end = 10.0
+fog_height_max = -10.0
+tonemap_white = 16.0
+auto_exposure_scale = 0.01
+auto_exposure_min_luma = 0.0
+auto_exposure_max_luma = 16.0
+auto_exposure_speed = 64.0
+ss_reflections_max_steps = 512
+dof_blur_far_distance = 0.01
+dof_blur_far_transition = 0.01
+dof_blur_far_amount = 1.0
+dof_blur_far_quality = 2
+dof_blur_near_distance = 8192.0
+dof_blur_near_amount = 0.04
+glow_enabled = true
+glow_intensity = 2.0
+glow_strength = 0.75
+glow_bloom = 1.0
+glow_blend_mode = 0
+glow_hdr_luminance_cap = 256.0
+glow_hdr_scale = 4.0
+glow_bicubic_upscale = true
+glow_high_quality = true
+adjustment_enabled = true
+
+[sub_resource type="GDScript" id=2]
+resource_name = "WorldEnvironmentHandler"
+script/source = "extends WorldEnvironment
+
+var DataPath = \"user://data.cfg\"
+
+func _enter_tree():
+	var Config = ConfigFile.new()
+	
+	var err = Config.load(DataPath)
+	
+	var Bloom = Config.get_value(\"settings\",\"Bloom\")
+		
+	if Bloom == false:
+		print(\"oh shit no bloom\")
+			
+		environment.glow_enabled = false
+
+func _process(delta):
+	pass
+"
+
+[node name="WorldEnvironment" type="WorldEnvironment"]
+environment = SubResource( 1 )
+script = SubResource( 2 )
