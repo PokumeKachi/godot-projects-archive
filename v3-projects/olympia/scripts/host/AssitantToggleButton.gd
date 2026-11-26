@@ -1,6 +1,6 @@
 extends Button
 
-const API_KEY = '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'
+const API_KEY = 'shhhh...'
 const API_LINK = 'https://api.openai.com/v1/chat/completions'
 const headers = PoolStringArray(['Authorization: Bearer ' + API_KEY,'Content-Type: application/json'])
 
