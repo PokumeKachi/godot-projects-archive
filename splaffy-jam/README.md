@@ -1,3 +1,4 @@
 # splaffy-jam
 
-# webplay available at https://powered-off.web.app/
+- Made with Godot 4.5
+- Webplay available at https://powered-off.web.app/
